@@ -1,0 +1,2776 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="عرض تفاعلي لتطبيق متجر عبايات — تصميم عباءة، قياسات، تجربة افتراضية بالكاميرا.">
+<meta name="theme-color" content="#0B0A0C">
+<title>عباية · Abaya — عرض تطبيق الجوال</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&family=Amiri:wght@400;700&family=Cormorant:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!--
+  ============================================================
+  عباية · Abaya — interactive mobile app demo
+  Designed by Moustafa Elsergany
+
+  Some interaction patterns are adapted from Uiverse.io (MIT License).
+  All were retokenized to this project's ink/champagne palette and
+  mirrored for RTL. Credit to the original authors:
+    · alexruix            — floating-label input
+    · LightAndy1          — box-shadow search focus ring
+    · ChristosMourgelas   — filled-row radio selection
+    · doniaskima          — diagonal woven sheen
+    · vinodjangid07       — travelling gradient border
+  https://uiverse.io — MIT
+  ============================================================
+-->
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   Palette: champagne-gold on ink. Contrast-checked against
+   --surface for every text role (AA 4.5:1 minimum).
+   ============================================================ */
+:root{
+  /* surfaces — warm sand ground, near-white cards */
+  --ink:#F2EDE4;          /* page + app background */
+  --surface:#FBF8F3;      /* cards, sheets */
+  --surface-2:#F5F0E7;
+  --surface-3:#EAE3D6;
+  --hairline:#DDD3C4;
+  --hairline-gold:rgba(168,120,90,.34);
+
+  /* dark ground, used for the hero block and filled controls */
+  --espresso:#2E2620;
+  --espresso-2:#3D332B;
+  --cream:#FBF8F3;
+
+  /* accent — clay. Text-bearing uses --gold-deep (5.2:1); the lighter
+     tints are for rules, indicators and washes only. */
+  --gold:#A8785A;
+  --gold-bright:#C08E6B;
+  --gold-deep:#8A5E42;
+  --gold-wash:rgba(168,120,90,.09);
+  --champagne:#8A5E42;
+
+  /* text — all AA on --surface */
+  --text:#2E2620;         /* 13.4:1 */
+  --text-2:#5C5348;       /*  7.2:1 */
+  --text-3:#6B6156;       /*  5.2:1 */
+
+  /* semantic */
+  --success:#4E6A53;
+  --danger:#A04B39;
+  --info:#5E7590;
+
+  /* radii */
+  --r-xs:8px; --r-sm:12px; --r-md:16px; --r-lg:22px; --r-xl:28px; --r-2xl:34px;
+
+  /* elevation */
+  --e1:0 1px 2px rgba(46,38,32,.05);
+  --e2:0 4px 14px rgba(46,38,32,.07);
+  --e3:0 14px 34px rgba(46,38,32,.11);
+  --e4:0 30px 72px rgba(46,38,32,.20);
+
+  /* motion */
+  --dur-fast:160ms;
+  --dur:240ms;
+  --dur-slow:420ms;
+  --ease:cubic-bezier(.32,.72,0,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+
+  /* z-scale */
+  --z-base:1; --z-sticky:20; --z-nav:40; --z-overlay:60; --z-toast:80;
+
+  /* type */
+  --font:'Tajawal',system-ui,'Segoe UI',sans-serif;
+  --display:'Amiri',Georgia,serif;
+  --latin:'Montserrat',system-ui,sans-serif;
+  --latin-display:'Cormorant',Georgia,serif;
+
+  --dev-scale:1;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--ink); scroll-behavior:smooth}
+body{
+  font-family:var(--font); color:var(--text); background:transparent;
+  min-height:100vh; overflow-x:hidden;
+}
+
+/* ambient background — fixed layer, cannot band on scroll */
+.ambient{position:fixed; inset:0; z-index:0; pointer-events:none}
+.ambient::before{
+  content:""; position:absolute; inset:0;
+  background:
+    radial-gradient(1250px 900px at 82% -10%, #EFE6D6 0%, rgba(239,230,214,0) 62%),
+    radial-gradient(1000px 820px at 12% 106%, #EAE2D2 0%, rgba(234,226,210,0) 60%),
+    radial-gradient(760px 760px at 50% 46%, #F7F3EA 0%, rgba(247,243,234,0) 72%),
+    linear-gradient(#F4EFE6, #F2EDE4 55%, #EFE9DE);
+}
+.ambient::after{
+  content:""; position:absolute; inset:0;
+  background-image:
+    radial-gradient(rgba(138,94,66,.07) 1px, transparent 1px),
+    radial-gradient(circle at 50% 46%, transparent 42%, rgba(120,100,80,.10) 100%);
+  background-size:30px 30px, 100% 100%;
+}
+
+/* focus — visible, gold, never removed */
+:where(a,button,[role="button"],[tabindex]):focus-visible{
+  outline:2px solid var(--gold-bright); outline-offset:3px; border-radius:6px;
+}
+
+/* ============================================================
+   ICON SYSTEM — 24px stroke set, one sprite, no emoji
+   ============================================================ */
+.i{width:1.25em;height:1.25em;display:inline-block;flex:0 0 auto;
+   stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+   vertical-align:middle}
+.i-lg{width:1.55em;height:1.55em}
+.i-xl{width:2.2em;height:2.2em}
+
+/* ============================================================
+   TOP NAVBAR
+   Hover wipe adapted from Uiverse.io by gharsh11032000 (MIT):
+   a scaleX fill whose transform-origin flips between enter and exit,
+   so the fill sweeps through rather than snapping back.
+   Active indicator is a travelling hairline (grafted from
+   zanina-yassine's sliding indicator, driven by transform not left).
+   ============================================================ */
+.topnav{
+  position:fixed; top:0; left:0; right:0; z-index:var(--z-nav);
+  display:flex; align-items:center; gap:clamp(14px,2.4vw,34px);
+  padding:0 clamp(16px,3vw,34px); height:66px;
+  background:rgba(242,237,228,.78); backdrop-filter:blur(20px) saturate(130%);
+  border-bottom:1px solid var(--hairline);
+  transition:height var(--dur-slow) var(--ease), background var(--dur-slow) var(--ease),
+             border-color var(--dur-slow) var(--ease);
+}
+.nav-brand{display:flex; align-items:baseline; gap:10px; flex:0 0 auto; text-decoration:none;
+  min-height:44px; align-items:center; padding-inline-end:4px}
+.nav-brand b{font-family:var(--display); font-size:26px; color:var(--champagne);
+  font-weight:400; line-height:1}
+.nav-brand span{font-family:var(--latin-display); font-size:9.5px; letter-spacing:4px;
+  color:var(--text-3); direction:ltr; text-transform:uppercase}
+
+.nav-links{
+  position:relative; flex:1 1 auto; display:flex; align-items:center; gap:2px;
+  overflow-x:auto; scrollbar-width:none; padding:0 2px;
+}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-link{
+  position:relative; flex:0 0 auto; display:flex; align-items:center; gap:7px;
+  min-height:44px; padding:0 13px; border:0; background:none; cursor:pointer;
+  font-family:var(--font); font-size:12.5px; color:var(--text-3); white-space:nowrap;
+  border-radius:11px; overflow:hidden; isolation:isolate;
+  transition:color .35s cubic-bezier(.23,1,.32,1);
+}
+.nav-link .i{width:15px;height:15px;opacity:.9}
+.nav-link::after{
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:11px;
+  background:var(--gold-wash);
+  transform:scaleX(0); transform-origin:right;
+  transition:transform .35s cubic-bezier(.23,1,.32,1);
+}
+.nav-link:hover{color:var(--champagne)}
+.nav-link:hover::after{transform:scaleX(1); transform-origin:left}
+.nav-link[aria-current="true"]{color:var(--gold-deep)}
+/* travelling hairline under the active item */
+.nav-ind{
+  position:absolute; bottom:-1px; height:2px; border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  transition:transform .42s var(--ease), width .42s var(--ease), opacity var(--dur);
+  pointer-events:none; inset-inline-start:0;
+}
+
+/* ============================================================
+   PRESENTATION SHELL — full-screen stage
+   ============================================================ */
+.stage{
+  position:relative; z-index:var(--z-base); min-height:100vh;
+  display:grid; grid-template-columns:auto; justify-items:center; align-content:center;
+  gap:clamp(16px,2.4vh,30px);
+  padding:calc(66px + clamp(14px,2vh,26px)) clamp(16px,4vw,48px) clamp(14px,2vh,24px);
+}
+
+/* ============================================================
+   DEVICE — realistic titanium iPhone
+   ============================================================ */
+.devicecol{display:grid; place-items:center}
+/* Frame keeps its intrinsic 392x838 box (so transform-origin:center stays true
+   in both LTR and RTL); negative margins reclaim the layout space the scale
+   frees up, so the page never overflows. */
+.device{
+  position:relative; width:392px; height:838px;
+  transform:scale(var(--dev-scale)); transform-origin:center;
+  margin:calc((838px * var(--dev-scale) - 838px) / 2)
+         calc((392px * var(--dev-scale) - 392px) / 2);
+}
+.device::before{ /* ambient bloom */
+  content:""; position:absolute; inset:-14% -18%; z-index:-2; pointer-events:none;
+  background:radial-gradient(closest-side, rgba(200,164,77,.16), rgba(200,164,77,.04) 52%, transparent 76%);
+  filter:blur(14px);
+}
+.device::after{ /* floor reflection */
+  content:""; position:absolute; left:8%; right:8%; bottom:-38px; height:60px; z-index:-1;
+  background:radial-gradient(ellipse at 50% 0%, rgba(0,0,0,.62), transparent 72%);
+  filter:blur(10px);
+}
+.frame{
+  width:392px; height:838px; border-radius:58px; padding:11px; position:relative;
+  background:
+    linear-gradient(148deg,#6E646B 0%,#2A252B 14%,#16131A 42%,#100E13 62%,#332C33 86%,#7A6F76 100%);
+  box-shadow:
+    var(--e4),
+    inset 0 0 0 1px rgba(255,255,255,.10),
+    inset 0 0 0 8px #0A090B,
+    0 0 0 1px rgba(0,0,0,.9);
+}
+/* side buttons */
+.frame i[class^="btn-"]{position:absolute; background:linear-gradient(90deg,#5C545A,#2A252B); border-radius:2px}
+.btn-silent{inset-inline-start:-3px; top:148px; width:3px; height:34px}
+.btn-up{inset-inline-start:-3px; top:206px; width:3px; height:62px}
+.btn-down{inset-inline-start:-3px; top:282px; width:3px; height:62px}
+.btn-power{inset-inline-end:-3px; top:238px; width:3px; height:94px}
+
+.screen-wrap{
+  width:100%; height:100%; border-radius:47px; overflow:hidden; position:relative;
+  background:var(--ink); display:flex; flex-direction:column;
+}
+/* glass glare — pure decoration, never intercepts pointer */
+.glare{
+  position:absolute; inset:0; z-index:var(--z-toast); pointer-events:none; border-radius:47px;
+  background:linear-gradient(128deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 30%,
+             rgba(255,255,255,0) 70%, rgba(255,255,255,.18) 100%);
+}
+/* dynamic island */
+.island{
+  position:absolute; top:11px; left:50%; transform:translateX(-50%);
+  width:118px; height:33px; background:#000; border-radius:20px; z-index:var(--z-nav);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.06);
+}
+.island::after{content:"";position:absolute;inset-inline-end:13px;top:11px;width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 34% 32%,#1E3140,#050809 62%);
+  box-shadow:inset 0 0 2px rgba(120,180,220,.4)}
+
+.statusbar{
+  height:50px; flex:0 0 50px; display:flex; align-items:flex-end; justify-content:space-between;
+  padding:0 28px 7px; font-size:13px; font-weight:700; z-index:var(--z-sticky); position:relative;
+  letter-spacing:.2px;
+}
+.sb-r{display:flex; gap:6px; align-items:center}
+.bars{display:flex; gap:2px; align-items:flex-end}
+.bars span{width:3px; background:currentColor; border-radius:1px}
+.bars span:nth-child(1){height:4px}.bars span:nth-child(2){height:6px}
+.bars span:nth-child(3){height:8px}.bars span:nth-child(4){height:10px}
+.batt{width:24px;height:12px;border:1.4px solid rgba(46,38,32,.5);border-radius:3.5px;position:relative}
+.batt::after{content:"";position:absolute;inset-inline-end:-3.5px;top:3.2px;width:2px;height:5px;
+  background:rgba(46,38,32,.4);border-radius:0 2px 2px 0}
+.batt i{position:absolute;inset:1.5px;width:74%;background:var(--text);border-radius:2px;display:block}
+
+/* ============================================================
+   APP SCREENS
+   ============================================================ */
+.viewport{flex:1; position:relative; overflow:hidden}
+
+/* ============================================================
+   LOADING
+   Two layers: a route bar for navigation, and content skeletons
+   that hold the exact geometry of what is arriving so nothing
+   reflows when the real content lands.
+   ============================================================ */
+.routebar{
+  position:absolute; top:0; inset-inline-start:0; height:2px; width:0;
+  background:linear-gradient(90deg, var(--gold), var(--gold-bright));
+  z-index:var(--z-toast); opacity:0; pointer-events:none;
+  box-shadow:0 0 8px rgba(168,120,90,.5);
+}
+.routebar.run{opacity:1; width:82%; transition:width .42s cubic-bezier(.16,1,.3,1)}
+.routebar.done{opacity:0; width:100%; transition:width .18s linear, opacity .3s .12s linear}
+
+@keyframes sheen{from{background-position:200% 0} to{background-position:-200% 0}}
+.sk{
+  background:linear-gradient(90deg,
+    var(--surface-3) 25%, #F6F1E8 42%, var(--surface-3) 60%);
+  background-size:220% 100%;
+  animation:sheen 1.35s linear infinite;
+  border-radius:8px; display:block;
+}
+/* skeleton product tile — mirrors .prod geometry exactly */
+.sk-card{background:var(--surface); border:1px solid var(--hairline);
+  border-radius:var(--r-md); padding:8px}
+.sk-card .sk-img{height:180px; border-radius:12px; margin-bottom:12px}
+.sk-card .sk-l1{height:11px; width:78%; margin:0 5px 7px}
+.sk-card .sk-l2{height:9px;  width:52%; margin:0 5px 12px}
+.sk-card .sk-l3{height:13px; width:40%; margin:0 5px 4px}
+.sk-row{display:flex; gap:12px; padding:14px 0; border-bottom:1px solid var(--hairline)}
+.sk-row .sk-th{width:78px; height:94px; border-radius:14px; flex:0 0 78px}
+.sk-row .sk-b{flex:1; display:flex; flex-direction:column; gap:9px; padding-top:4px}
+@media (prefers-reduced-motion:reduce){ .sk{animation:none} }
+.screen{
+  position:absolute; inset:0; overflow-y:auto; overflow-x:hidden;
+  padding-bottom:104px; opacity:0; visibility:hidden;
+  transform:translateX(-16px); transition:opacity var(--dur-slow) var(--ease),
+    transform var(--dur-slow) var(--ease), visibility var(--dur-slow);
+  scrollbar-width:none; overscroll-behavior:contain;
+}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{opacity:1; visibility:visible; transform:none}
+.screen.no-tabs{padding-bottom:26px}
+
+.pad{padding-inline:20px}
+.topbar{
+  display:flex; align-items:center; gap:12px; padding:6px 16px 14px;
+  position:sticky; top:0; z-index:var(--z-sticky);
+  background:linear-gradient(var(--ink) 70%, rgba(11,10,12,0));
+  backdrop-filter:blur(8px);
+}
+.topbar h2{font-size:17px; font-weight:700; flex:1; text-align:center}
+
+/* touch targets: every interactive control ≥ 44px */
+.iconbtn{
+  width:44px; height:44px; flex:0 0 44px; border-radius:15px;
+  border:1px solid var(--hairline); background:rgba(255,255,255,.045);
+  display:grid; place-items:center; color:var(--text); cursor:pointer;
+  transition:background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+             color var(--dur) var(--ease);
+}
+.iconbtn:hover{background:var(--gold-wash); border-color:var(--hairline-gold); color:var(--gold-deep)}
+.iconbtn:active{background:rgba(200,164,77,.2)}
+.iconbtn .i{width:19px;height:19px}
+
+.section-h{display:flex; align-items:center; justify-content:space-between; margin:28px 0 14px}
+.section-h h3{font-size:16.5px; font-weight:700}
+.section-h button{
+  background:none; border:0; color:var(--gold-deep); font-family:var(--font); font-size:12.5px;
+  cursor:pointer; display:flex; align-items:center; gap:4px; min-height:44px; padding:0 4px;
+  transition:color var(--dur) var(--ease);
+}
+.section-h button:hover{color:var(--gold-deep)}
+.section-h button .i{width:14px;height:14px}
+.muted{color:var(--text-3); font-size:12.5px; line-height:1.9}
+
+.btn{
+  width:100%; min-height:52px; border:0; border-radius:16px; padding:15px 18px;
+  font-family:var(--font); font-size:15px; font-weight:700; cursor:pointer; letter-spacing:.2px;
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  transition:background var(--dur) var(--ease), color var(--dur) var(--ease),
+             box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.btn{position:relative; overflow:hidden; isolation:isolate}
+.btn-gold{background:var(--espresso); color:var(--cream); box-shadow:0 6px 18px rgba(46,38,32,.16)}
+.btn-gold:hover{background:var(--espresso-2); box-shadow:0 8px 24px rgba(46,38,32,.22)}
+/* Diagonal woven sheen — reads as light raking across silk crepe.
+   Adapted from Uiverse.io by doniaskima (MIT); stripes retinted to champagne
+   and the animation runs only on hover. */
+.btn-gold::after{
+  content:""; position:absolute; inset:0; z-index:-1; opacity:0; pointer-events:none;
+  width:300%; height:300%; inset-inline-start:-100%;
+  background:repeating-linear-gradient(45deg,
+    hsla(43,62%,88%,.30), hsla(43,62%,88%,.30) .7%, transparent 0, transparent 4%);
+  animation:weave 3s linear infinite paused;
+  transition:opacity var(--dur) var(--ease);
+}
+.btn-gold:hover::after{opacity:1; animation-play-state:running}
+@keyframes weave{from{transform:translateX(0)} to{transform:translateX(33%)}}
+
+/* Molten-gold travelling frame: gradient painted into the border box only.
+   Adapted from Uiverse.io by vinodjangid07 (MIT) — reworked to the
+   padding-box/border-box double-background trick so it needs no extra markup. */
+.btn-ghost{
+  color:var(--text); border:1.5px solid transparent; border-radius:16px;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(90deg, var(--gold-deep), var(--gold-bright), var(--gold-deep),
+                    var(--gold-deep), var(--gold-bright), var(--gold-deep)) border-box;
+  background-size:auto, 250% 100%;
+  background-position:center, left center;
+  transition:background-position 1s var(--ease), color var(--dur) var(--ease);
+}
+.btn-ghost:hover{background-position:center, right center; color:var(--gold-deep)}
+.btn:active{transform:translateY(1px)}
+.btn-row{display:flex; gap:10px}
+
+.pill{
+  min-height:44px; padding:0 17px; border-radius:999px; font-size:12.5px; white-space:nowrap;
+  cursor:pointer; border:1px solid var(--hairline); background:rgba(255,255,255,.035);
+  color:var(--text-3); font-family:var(--font); display:inline-flex; align-items:center;
+  transition:background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.pill:hover{color:var(--text-2); border-color:var(--hairline-gold)}
+.pill[aria-pressed="true"]{background:var(--espresso); color:var(--cream); border-color:var(--espresso); font-weight:700}
+.hscroll{display:flex; gap:8px; overflow-x:auto; padding:2px 20px; scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.card{background:var(--surface); border:1px solid var(--hairline); border-radius:var(--r-md); padding:16px}
+.tag{
+  position:absolute; top:10px; inset-inline-start:10px; z-index:2;
+  background:var(--espresso); border:0; color:var(--cream);
+  font-size:10px; padding:4px 9px; border-radius:999px; letter-spacing:.3px;
+}
+
+/* — splash — */
+#s-splash{background:radial-gradient(680px 520px at 50% 34%, #FBF8F3, #EDE6DA); display:grid; place-items:center}
+.splash-in{text-align:center; animation:rise var(--dur-slow) var(--ease-out) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.splash-in .logo{font-family:var(--display); font-size:60px; color:var(--espresso); line-height:1}
+.splash-in .sub{font-family:var(--latin-display); letter-spacing:10px; font-size:11px;
+  color:var(--text-3); margin-top:16px; direction:ltr}
+.hr-gold{width:48px; height:1px; background:var(--gold); margin:26px auto; opacity:.55}
+/* Splash dial — 12-spoke tick bezel, reads as a watch face / hallmark.
+   Adapted from Uiverse.io by elijahgummer (MIT); stroke thinned to 2 and
+   retinted to champagne. */
+.dial{width:44px; height:44px; margin:32px auto 0; animation:dial-spin 2.4s linear infinite}
+.dial line{stroke:var(--gold); stroke-width:2; stroke-linecap:round; opacity:.85;
+  stroke-dasharray:10; stroke-dashoffset:10; animation:dial-dash 2.4s ease-in-out infinite}
+@keyframes dial-dash{
+  0%{stroke-dashoffset:10; opacity:.85}
+  50%{stroke-dashoffset:0; opacity:.35}
+  100%{stroke-dashoffset:10; opacity:.85}
+}
+@keyframes dial-spin{to{transform:rotate(360deg)}}
+
+/* — home — */
+.home-head{display:flex; align-items:center; justify-content:space-between; padding:8px 20px 4px; gap:12px}
+.home-head .hello{font-size:12px; color:var(--text-3); display:flex; align-items:center; gap:6px}
+.home-head .hello .i{width:13px;height:13px;color:var(--gold-deep)}
+.home-head .name{font-size:19px; font-weight:800; margin-top:3px}
+.avatar{
+  width:44px; height:44px; border-radius:15px; display:grid; place-items:center;
+  background:var(--surface-3); border:1px solid var(--hairline);
+  color:var(--gold-deep);
+}
+.avatar .i{width:20px;height:20px}
+/* Search field.
+   Adapted from Uiverse.io by LightAndy1 (MIT) — border drawn with box-shadow so
+   the focus ring thickens without shifting layout; expo-out easing kept. */
+.searchbar{
+  margin:16px 20px 0; display:flex; align-items:center; gap:10px; min-height:50px; padding:0 16px;
+  background:var(--surface); border:0; border-radius:16px;
+  box-shadow:0 0 0 1.5px var(--hairline), 0 0 25px -17px #000;
+  color:var(--text-3); font-size:13px; cursor:pointer; width:calc(100% - 40px);
+  font-family:var(--font); text-align:start;
+  transition:box-shadow .25s cubic-bezier(.19,1,.22,1), color .25s cubic-bezier(.19,1,.22,1);
+}
+.searchbar:hover{box-shadow:0 0 0 2.5px var(--hairline-gold), 0 0 25px -15px #000;
+  color:var(--text-2)}
+.searchbar:active{transform:scale(.985)}
+.searchbar .i{width:17px;height:17px;color:var(--gold-deep)}
+
+/* ---- hero carousel ---- */
+.hero{
+  margin:18px 20px 0; height:216px; border-radius:var(--r-xl); position:relative;
+  overflow:hidden; box-shadow:var(--e2); touch-action:pan-y;
+}
+.hero-track{display:flex; height:100%; will-change:transform;
+  transition:transform .62s var(--ease)}
+.hero-track.dragging{transition:none}
+.hero-slide{
+  flex:0 0 100%; position:relative; display:flex; align-items:center; overflow:hidden;
+}
+.hero-slide::after{content:""; position:absolute; inset-inline-end:-70px; top:-70px;
+  width:220px; height:220px; border-radius:50%;
+  background:radial-gradient(circle, rgba(210,160,120,.30), transparent 70%)}
+.hero-slide.s1{background:linear-gradient(118deg,#3A302A,#241D19 56%,#332A24)}
+.hero-slide.s2{background:linear-gradient(118deg,#33342C,#1F211C 56%,#2C2E27)}
+.hero-slide.s3{background:linear-gradient(118deg,#3A2C2C,#22191A 56%,#33262A)}
+/* dots */
+.hero-dots{
+  position:absolute; bottom:13px; inset-inline-start:22px; z-index:3;
+  display:flex; gap:6px; align-items:center;
+}
+.hero-dots button{
+  width:7px; height:7px; padding:0; border:0; border-radius:99px; cursor:pointer;
+  background:rgba(251,248,243,.36); transition:width var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+.hero-dots button[aria-selected="true"]{width:22px; background:#E5C6A8}
+/* keep the 44px target without inflating the visual dot */
+.hero-dots button::after{content:""; position:absolute; inset:-16px -6px}
+.hero-dots button{position:relative}
+.hero .txt{padding-inline:22px; z-index:2; max-width:60%}
+.hero .kicker{font-family:var(--latin); font-size:10px; letter-spacing:3.4px; color:#D9A87E; margin-bottom:10px}
+.hero h2{font-family:var(--display); font-size:30px; line-height:1.32; margin-bottom:9px; color:var(--cream)}
+.hero p{font-size:11.5px; color:rgba(251,248,243,.74); margin-bottom:15px; line-height:1.7}
+.hero .cta{
+  display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 20px;
+  background:var(--cream); color:var(--espresso); font-weight:700; font-size:12.5px; border:0;
+  border-radius:999px; cursor:pointer; font-family:var(--font);
+  transition:background var(--dur) var(--ease);
+}
+.hero .cta:hover{background:#fff}
+.hero .cta .i{width:15px;height:15px}
+.hero .art{position:absolute; inset-inline-end:-8px; bottom:-18px; width:172px; opacity:.96}
+
+/* ---- category rail ----
+   Real filter controls: they carry the current selection, lift on hover and
+   invert when active. Scroll-snap so a flick always lands on a whole tile. */
+.cat-row{display:flex; gap:11px; overflow-x:auto; padding:4px 20px 6px;
+  scrollbar-width:none; scroll-snap-type:x proximity; overscroll-behavior-x:contain}
+.cat-row::-webkit-scrollbar{display:none}
+.cat{
+  flex:0 0 auto; width:72px; background:none; border:0; cursor:pointer; padding:0;
+  font-family:var(--font); text-align:center; scroll-snap-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:9px;
+}
+.cat .ring{
+  width:64px; height:64px; border-radius:21px; display:grid; place-items:center;
+  background:linear-gradient(158deg,#FFFDFA,#F0E9DC);
+  border:1px solid var(--hairline); color:var(--gold-deep); box-shadow:var(--e1);
+  transition:transform var(--dur) var(--ease), border-color var(--dur) var(--ease),
+             color var(--dur) var(--ease), background var(--dur) var(--ease),
+             box-shadow var(--dur) var(--ease);
+}
+.cat .ring .i{width:24px;height:24px}
+.cat span{font-size:11.5px; color:var(--text-2); font-weight:500; line-height:1.2;
+  transition:color var(--dur) var(--ease)}
+.cat:hover .ring{transform:translateY(-3px); border-color:var(--gold);
+  box-shadow:0 8px 18px rgba(46,38,32,.10)}
+.cat:hover span{color:var(--text)}
+.cat:active .ring{transform:translateY(-1px) scale(.96)}
+/* selected category */
+.cat[aria-pressed="true"] .ring{
+  background:var(--espresso); border-color:var(--espresso); color:var(--cream);
+  box-shadow:0 8px 18px rgba(46,38,32,.22);
+}
+.cat[aria-pressed="true"] span{color:var(--text); font-weight:700}
+/* the tailoring tile reads as an action, not a filter */
+.cat.cat-cta .ring{background:var(--gold); border-color:var(--gold); color:var(--cream);
+  box-shadow:0 8px 18px rgba(168,120,90,.30)}
+.cat.cat-cta:hover .ring{background:var(--gold-bright); border-color:var(--gold-bright)}
+.cat.cat-cta span{color:var(--gold-deep); font-weight:700}
+
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:13px; padding-inline:20px;
+  align-items:stretch}
+/* the cell is the containing block for .fav and stretches to the row height */
+.prod-cell{position:relative; display:flex; min-width:0}
+/* Product tile.
+   Image sits in an inset well (aadium_swift-rat-96) and the hover is a gold
+   hairline that grows from 70% to full width with a bloom behind it —
+   the expanding-rule treatment from carlosepcc_dangerous-penguin-84,
+   rewritten in plain CSS (the original is Tailwind-only). No lift, no scale,
+   so nothing in the grid shifts. */
+.prod{
+  position:relative; display:flex; flex-direction:column; flex:1; width:100%;
+  background:var(--surface); border:1px solid var(--hairline); border-radius:var(--r-md);
+  overflow:hidden; cursor:pointer; text-align:start; font-family:var(--font); padding:8px;
+  transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease),
+             box-shadow var(--dur-slow) var(--ease);
+}
+.prod:hover{
+  border-color:var(--hairline-gold); background:var(--surface-2);
+  box-shadow:0 0 22px 1px rgba(200,164,77,.14);
+}
+/* bloom */
+.prod::before{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:8px; pointer-events:none;
+  background:linear-gradient(90deg, transparent, var(--gold), transparent);
+  filter:blur(12px); opacity:0; transition:opacity var(--dur-slow) var(--ease);
+}
+/* the rule itself */
+.prod::after{
+  content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  width:68%; height:1.5px; border-radius:2px; pointer-events:none;
+  background:linear-gradient(90deg, transparent, var(--gold-deep), transparent);
+  transition:width .42s var(--ease), background .42s var(--ease);
+}
+.prod:hover::before{opacity:.55}
+.prod:hover::after{width:100%;
+  background:linear-gradient(90deg, transparent, var(--gold-bright), transparent)}
+.prod .img{
+  height:180px; border-radius:12px; position:relative; display:grid; place-items:center;
+  background:linear-gradient(164deg,#F0EAE0,#E4DCCD); overflow:hidden;
+}
+.prod .info{padding:12px 5px 9px; display:flex; flex-direction:column; flex:1}
+/* two-line clamp with a reserved height, so every card in a row has the
+   same block of text and the meta + price below always line up */
+.prod .nm{font-size:12.5px; font-weight:600; margin-bottom:4px; color:var(--text);
+  line-height:1.35; min-height:calc(2 * 1.35em);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.prod .meta{font-size:10.5px; color:var(--text-3); margin-bottom:8px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.prod .prow{margin-top:auto; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
+.prod .price{font-size:13.5px; font-weight:800; color:var(--gold-deep)}
+.prod .old{font-size:10.5px; color:var(--text-3); text-decoration:line-through}
+.fav{
+  position:absolute; top:8px; inset-inline-end:8px; z-index:2;
+  width:34px; height:34px; border-radius:50%; border:1px solid var(--hairline);
+  background:rgba(251,248,243,.88); display:grid; place-items:center; color:var(--text-2); cursor:pointer;
+  transition:color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.fav:hover{color:var(--danger); background:#fff}
+.fav .i{width:15px;height:15px}
+/* visual stays 34px; hit area expanded to 44px so the tap target is legal
+   without crowding the product image */
+.fav::after{content:""; position:absolute; inset:-5px; border-radius:50%}
+.fav[aria-pressed="true"]{color:var(--danger)}
+.fav[aria-pressed="true"] .i{fill:currentColor}
+
+.promo{
+  margin:24px 20px 0; padding:18px; border-radius:var(--r-xl); display:flex; gap:14px;
+  align-items:center; cursor:pointer; text-align:start; font-family:var(--font); width:calc(100% - 40px);
+  background:linear-gradient(120deg, rgba(200,164,77,.15), rgba(208,138,120,.08));
+  border:1px solid var(--hairline-gold);
+  transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.promo{position:relative; overflow:hidden}
+.promo:hover{border-color:rgba(200,164,77,.4)}
+.promo::after{
+  content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  width:56%; height:1.5px; border-radius:2px; pointer-events:none;
+  background:linear-gradient(90deg, transparent, var(--gold-deep), transparent);
+  transition:width .42s var(--ease), background .42s var(--ease);
+}
+.promo:hover::after{width:100%;
+  background:linear-gradient(90deg, transparent, var(--gold-bright), transparent)}
+.promo.alt{background:linear-gradient(120deg, rgba(107,174,134,.13), rgba(200,164,77,.07))}
+.promo .ic{width:52px; height:52px; flex:0 0 52px; border-radius:18px; background:var(--espresso);
+  display:grid; place-items:center; color:var(--cream)}
+.promo .ic .i{width:24px;height:24px}
+.promo h4{font-size:14.5px; font-weight:700; margin-bottom:5px; color:var(--text)}
+.promo p{font-size:11.5px; color:var(--text-2); line-height:1.75}
+
+/* — tab bar — */
+/* ---- floating dock ----
+   Detached pill (Uiverse.io by vinodjangid07) with the lift-on-hover and
+   two-layer shadow from akshat-patel28, carrying the travelling indicator
+   grafted from zanina-yassine. All MIT, retinted to the sand palette. */
+.tabbar{
+  position:absolute; bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+  inset-inline:12px; height:64px; z-index:var(--z-nav);
+  background:rgba(251,248,243,.82); backdrop-filter:blur(22px) saturate(140%);
+  border:1px solid rgba(255,255,255,.72); border-radius:26px;
+  box-shadow:0 16px 36px rgba(46,38,32,.17), 0 3px 8px rgba(46,38,32,.07);
+  display:flex; align-items:center; justify-content:space-around; padding:0 8px;
+}
+/* the indicator is now a soft pill sitting behind the active tab */
+.tab-ind{
+  position:absolute; top:7px; bottom:7px; inset-inline-start:8px;
+  width:calc((100% - 16px) / 5); border-radius:18px; pointer-events:none;
+  background:rgba(168,120,90,.13); border:1px solid rgba(168,120,90,.26);
+  transition:transform .44s var(--ease), opacity var(--dur) var(--ease);
+}
+/* flex:1 1 0 + min-width:0 forces five exactly equal columns — otherwise the
+   raised centre action makes its own column wider and the indicator, which
+   travels in whole-column steps, drifts out of register. */
+.tab{
+  position:relative; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:4px; cursor:pointer; flex:1 1 0; min-width:0; height:50px;
+  background:none; border:0; font-family:var(--font); color:var(--text-3); padding:0;
+  transition:color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.tab:hover{color:var(--text-2); transform:translateY(-3px)}
+.tab:active{transform:translateY(-1px)}
+.tab span{font-size:9.5px}
+.tab .i{width:21px;height:21px}
+.tab[aria-current="true"]{color:var(--gold-deep)}
+.tab[aria-current="true"] span{font-weight:700}
+.tab-center{
+  width:52px; height:52px; border-radius:18px; margin-top:-20px; color:var(--cream);
+  background:var(--gold); display:grid; place-items:center;
+  border:3px solid rgba(251,248,243,.9);
+  box-shadow:0 10px 22px rgba(168,120,90,.38), 0 2px 6px rgba(46,38,32,.10);
+  transition:box-shadow var(--dur) var(--ease);
+}
+.tab-center .i{width:23px;height:23px;stroke-width:2}
+.tab:hover .tab-center{background:var(--gold-bright); box-shadow:0 10px 26px rgba(168,120,90,.46)}
+.tab-ic{position:relative}
+.cart-dot{
+  position:absolute; top:-5px; inset-inline-end:-8px; background:var(--danger); color:#fff;
+  font-size:9px; min-width:17px; height:17px; border-radius:9px; display:grid; place-items:center;
+  font-weight:700; padding:0 4px; border:1.5px solid var(--ink);
+}
+/* a class-level display would otherwise beat the [hidden] attribute */
+.cart-dot[hidden]{display:none}
+
+/* — product detail — */
+.gallery{height:402px; position:relative; background:linear-gradient(166deg,#F0EAE0,#E2D9C9);
+  display:grid; place-items:center}
+.gallery svg{filter:drop-shadow(0 22px 34px rgba(46,38,32,.26))}
+.gal-nav{position:absolute; bottom:16px; left:0; right:0; display:flex; justify-content:center; gap:6px}
+.gal-nav i{width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.22); transition:var(--dur)}
+.gal-nav i.on{background:var(--gold); width:18px; border-radius:3px}
+.gback{position:absolute; top:14px; inset-inline-start:16px; z-index:3}
+.gfav{position:absolute; top:14px; inset-inline-end:16px; z-index:3}
+.sheet{
+  background:var(--ink); border-radius:var(--r-2xl) var(--r-2xl) 0 0; margin-top:-30px;
+  position:relative; padding:22px 20px 0; border-top:1px solid var(--hairline);
+}
+.rating{display:flex; align-items:center; gap:6px; color:var(--gold-deep); font-size:12px}
+.rating .i{width:13px;height:13px;fill:currentColor;stroke:none}
+.swatches{display:flex; gap:10px; margin-top:11px}
+.sw{
+  width:44px; height:44px; border-radius:14px; cursor:pointer; border:2px solid transparent;
+  padding:0; position:relative; transition:border-color var(--dur) var(--ease);
+}
+.sw::after{content:""; position:absolute; inset:0; border-radius:12px; box-shadow:inset 0 0 0 1px rgba(46,38,32,.16)}
+.sw[aria-pressed="true"]{border-color:var(--gold-deep)}
+.sizes{display:flex; gap:8px; margin-top:11px; flex-wrap:wrap}
+.sz{
+  min-width:46px; height:44px; padding:0 12px; border-radius:13px; border:1px solid var(--hairline);
+  display:grid; place-items:center; font-size:12.5px; cursor:pointer; font-family:var(--font);
+  background:rgba(255,255,255,.03); color:var(--text-2);
+  transition:background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.sz:hover{border-color:var(--hairline-gold); color:var(--text)}
+.sz[aria-pressed="true"]{background:var(--espresso); color:var(--cream); font-weight:700; border-color:var(--espresso)}
+.acc{
+  border-top:1px solid var(--hairline); padding:0; min-height:54px; width:100%;
+  display:flex; justify-content:space-between; align-items:center; font-size:13.5px;
+  cursor:pointer; background:none; border-inline:0; border-bottom:0; color:var(--text);
+  font-family:var(--font); transition:color var(--dur) var(--ease);
+}
+.acc:hover{color:var(--gold-deep)}
+.acc .i{width:16px;height:16px;color:var(--text-3)}
+.buybar{
+  position:sticky; bottom:0; margin:18px -20px 0; padding:14px 20px 22px; display:flex; gap:10px;
+  align-items:center; background:linear-gradient(rgba(11,10,12,0), var(--ink) 28%);
+}
+.review{border-top:1px solid var(--hairline); padding:14px 0; display:flex; gap:11px}
+.review .ra{width:36px; height:36px; flex:0 0 36px; border-radius:12px; background:var(--surface-3);
+  display:grid; place-items:center; color:var(--gold-deep)}
+.review .ra .i{width:16px;height:16px}
+.guide{
+  display:flex; gap:11px; padding:14px; border-radius:14px; background:var(--gold-wash);
+  border:1px solid var(--hairline-gold); font-size:11.5px; color:var(--text-2); line-height:1.8;
+}
+.guide .i{width:17px;height:17px;color:var(--gold-deep);flex:0 0 17px;margin-top:1px}
+.guide button{background:none;border:0;color:var(--gold-deep);font-family:var(--font);
+  font-size:11.5px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;
+  text-underline-offset:3px; position:relative}
+.guide button::after{content:""; position:absolute; inset:-14px -8px}   /* 44px hit area */
+
+/* — designer — */
+.dz-preview{
+  height:328px; background:radial-gradient(300px 250px at 50% 42%, #F3EDE3, #E4DCCD);
+  display:grid; place-items:center; position:relative; border-bottom:1px solid var(--hairline);
+}
+.dz-preview svg{filter:drop-shadow(0 18px 30px rgba(46,38,32,.24))}
+.dz-chip{
+  position:absolute; bottom:14px; inset-inline-start:20px; background:rgba(0,0,0,.68);
+  border:1px solid var(--hairline-gold); padding:9px 15px; border-radius:999px;
+  font-size:13px; font-weight:800; color:var(--gold-bright); backdrop-filter:blur(8px);
+}
+/* the chip sits on a dark ground, so it needs the inverse muted tone */
+.dz-chip small{font-weight:400; color:rgba(251,248,243,.66); font-size:10.5px; margin-inline-start:4px}
+.dz-spin{position:absolute; top:14px; inset-inline-end:18px; z-index:3}
+.steps{display:flex; gap:5px; padding:16px 20px 0}
+.steps i{flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.08); transition:var(--dur)}
+.steps i.on{background:var(--gold)}
+.opt-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding-inline:20px}
+.opt{
+  border:1px solid var(--hairline); background:var(--surface); border-radius:14px;
+  padding:13px 6px; min-height:88px; cursor:pointer; font-family:var(--font); color:var(--text);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.opt:hover{border-color:var(--hairline-gold); background:var(--surface-2)}
+.opt[aria-pressed="true"]{border-color:var(--gold-deep); background:var(--gold-wash)}
+.opt .i{width:22px;height:22px;color:var(--champagne)}
+.opt[aria-pressed="true"] .i{color:var(--gold-deep)}
+.opt .t{font-size:11px; font-weight:600}
+.opt .p{font-size:9.5px; color:var(--text-3)}
+.color-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:11px; padding-inline:20px}
+.cdot{
+  aspect-ratio:1; min-height:44px; border-radius:14px; cursor:pointer; border:2px solid transparent;
+  padding:0; position:relative; transition:border-color var(--dur) var(--ease);
+}
+.cdot::after{content:""; position:absolute; inset:0; border-radius:12px;
+  box-shadow:inset 0 0 0 1px rgba(46,38,32,.16)}
+.cdot[aria-pressed="true"]{border-color:var(--gold-deep)}
+
+/* — sizing — */
+.choice{
+  display:flex; gap:14px; align-items:center; padding:16px; border-radius:var(--r-md);
+  cursor:pointer; width:100%; text-align:start; font-family:var(--font); color:var(--text);
+  border:1px solid var(--hairline); background:var(--surface); margin-bottom:11px;
+  transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.choice:hover{border-color:var(--hairline-gold)}
+.choice[aria-pressed="true"]{border-color:var(--gold-deep); background:var(--gold-wash)}
+.choice .ci{width:48px; height:48px; flex:0 0 48px; border-radius:16px; background:var(--surface-3);
+  display:grid; place-items:center; color:var(--gold-deep)}
+.choice .ci .i{width:22px;height:22px}
+.choice h4{font-size:14px; margin-bottom:4px}
+.choice p{font-size:11px; color:var(--text-3); line-height:1.7}
+/* Floating-label field.
+   Adapted from Uiverse.io by alexruix (MIT) — retokenized to the gold palette,
+   mirrored for RTL (inset-inline-start + transform-origin:100% 50%).
+   Input background is transparent so the floated label notches the border
+   cleanly against the screen surface with no seam. */
+.field{margin-bottom:14px; position:relative}
+.field input,.field select,.field textarea{
+  width:100%; min-height:52px; background:transparent; border:1.5px solid var(--hairline);
+  border-radius:14px; padding:15px 16px; color:var(--text); font-family:var(--font);
+  font-size:14px; outline:none;
+  transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.field textarea{min-height:88px; resize:none}
+.field input:hover,.field select:hover,.field textarea:hover{border-color:rgba(255,255,255,.16)}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--gold-deep); background:rgba(200,164,77,.04);
+}
+.field > label{
+  position:absolute; inset-inline-start:14px; top:26px; transform:translateY(-50%);
+  transform-origin:100% 50%; pointer-events:none; padding:0 6px;
+  font-size:14px; color:var(--text-3); background:transparent;
+  transition:transform var(--dur) var(--ease), color var(--dur) var(--ease),
+             font-size var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+/* label lifts and notches into the border once the field has focus or content */
+.field input:focus ~ label,
+.field input:not(:placeholder-shown) ~ label,
+.field textarea:focus ~ label,
+.field textarea:not(:placeholder-shown) ~ label,
+.field.filled > label{
+  transform:translateY(-50%) scale(.82) translateY(-31px);
+  color:var(--gold-deep); background:var(--ink);
+}
+.field input:focus ~ label,
+.field textarea:focus ~ label{color:var(--gold-deep)}
+.field input::placeholder,.field textarea::placeholder{color:transparent}
+.field textarea ~ label{top:30px}
+/* label + control group where the control is not a text field (slot pickers) */
+.stack{margin-bottom:16px}
+.stack-h{display:block; font-size:12px; color:var(--text-3); margin-bottom:9px}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:11px}
+.slotgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:9px}
+.slot{
+  min-height:46px; padding:0 6px; border-radius:13px; border:1px solid var(--hairline);
+  background:var(--surface); font-size:12px; cursor:pointer; font-family:var(--font);
+  color:var(--text-2); display:grid; place-items:center;
+  transition:background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.slot:hover:not(:disabled){border-color:var(--hairline-gold); color:var(--text)}
+.slot[aria-pressed="true"]{background:var(--espresso); color:var(--cream); font-weight:700; border-color:var(--espresso)}
+.slot:disabled{opacity:.3; text-decoration:line-through; cursor:not-allowed}
+.tbl-h,.tbl-r{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; font-size:12.5px}
+.tbl-h{color:var(--text-3); font-size:11.5px; padding-bottom:11px; border-bottom:1px solid var(--hairline)}
+.tbl-r{min-height:46px; align-items:center; width:100%; background:none; border:0;
+  font-family:var(--font); color:var(--text-2); cursor:pointer; padding:0; text-align:start;
+  transition:color var(--dur) var(--ease)}
+.tbl-r:hover{color:var(--text)}
+.tbl-r[aria-pressed="true"]{color:var(--gold-deep); font-weight:700}
+
+/* — AR — */
+#s-ar{background:#000; padding-bottom:0}
+.ar-stage{position:absolute; inset:0; overflow:hidden; background:#0A0909}
+#arVideo{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1)}
+#arPhoto{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none}
+.ar-fallback{
+  position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:40px;
+  background:radial-gradient(520px 420px at 50% 40%, #241D22, #0A0809);
+}
+.ar-fallback .bigic{width:66px; height:66px; border-radius:22px; margin:0 auto 20px;
+  display:grid; place-items:center; background:rgba(200,150,110,.14);
+  border:1px solid rgba(200,150,110,.4); color:#D9A87E}
+.ar-fallback .bigic .i{width:30px;height:30px}
+.ar-overlay{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); pointer-events:none;
+  transition:opacity var(--dur-slow) var(--ease); will-change:transform}
+.ar-scan{position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity var(--dur-slow)}
+.ar-scan.on{opacity:1}
+.ar-scan .box{position:absolute; left:16%; right:16%; top:14%; bottom:12%;
+  border:1.5px dashed rgba(200,164,77,.45); border-radius:26px}
+.ar-scan .beam{position:absolute; left:16%; right:16%; height:2px;
+  background:linear-gradient(90deg, transparent, var(--gold), transparent); animation:beam 2.2s ease-in-out infinite}
+@keyframes beam{0%,100%{top:14%}50%{top:86%}}
+.ar-top{position:absolute; top:0; left:0; right:0; padding:14px 16px; display:flex;
+  justify-content:space-between; align-items:center; z-index:5;
+  background:linear-gradient(rgba(0,0,0,.72), transparent)}
+.ar-status{background:rgba(0,0,0,.6); border:1px solid var(--hairline); padding:9px 15px;
+  border-radius:999px; font-size:11px; backdrop-filter:blur(8px); display:flex; gap:8px; align-items:center}
+.ar-status .dot{width:6px; height:6px; border-radius:50%; background:var(--success); animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.ar-bottom{position:absolute; bottom:0; left:0; right:0; padding:18px 16px 26px; z-index:5;
+  background:linear-gradient(transparent, rgba(0,0,0,.86) 34%)}
+.ar-looks{display:flex; gap:10px; overflow-x:auto; padding-bottom:14px; scrollbar-width:none}
+.ar-looks::-webkit-scrollbar{display:none}
+.ar-thumb{flex:0 0 56px; height:70px; border-radius:14px; background:#191416;
+  border:1.5px solid var(--hairline); display:grid; place-items:center; cursor:pointer;
+  overflow:hidden; padding:0; transition:border-color var(--dur) var(--ease)}
+.ar-thumb:hover{border-color:var(--hairline-gold)}
+.ar-thumb[aria-pressed="true"]{border-color:var(--gold-deep)}
+.ar-ctrl{display:flex; align-items:center; justify-content:space-between; gap:18px}
+.shutter{width:68px; height:68px; border-radius:50%; border:3px solid #fff; background:rgba(255,255,255,.14);
+  display:grid; place-items:center; cursor:pointer; padding:0}
+.shutter i{width:54px; height:54px; border-radius:50%; background:#fff; display:block;
+  transition:transform var(--dur-fast) var(--ease)}
+.shutter:active i{transform:scale(.86)}
+.ar-slider{padding-bottom:13px}
+.ar-slider label{font-size:10.5px; color:var(--text-2); display:flex; justify-content:space-between;
+  margin-bottom:7px}
+input[type=range]{width:100%; -webkit-appearance:none; appearance:none; height:3px; border-radius:3px;
+  background:rgba(255,255,255,.2); outline:none; cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; border-radius:50%;
+  background:var(--gold); cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.55)}
+input[type=range]::-moz-range-thumb{width:20px; height:20px; border:0; border-radius:50%;
+  background:var(--gold); cursor:pointer}
+
+/* — cart / checkout — */
+.citem{display:flex; gap:12px; padding:14px 0; border-bottom:1px solid var(--hairline)}
+.citem .ci{width:78px; height:94px; flex:0 0 78px; border-radius:14px; background:var(--surface);
+  display:grid; place-items:center; overflow:hidden; border:1px solid var(--hairline)}
+.citem h4{font-size:13px; margin-bottom:4px}
+.citem h4 .badge{color:var(--gold-deep); font-size:10px; font-weight:500}
+.citem .cm{font-size:10.5px; color:var(--text-3); margin-bottom:9px; line-height:1.7}
+.qty{display:flex; align-items:center; gap:4px; background:rgba(255,255,255,.045);
+  border-radius:11px; padding:2px; width:fit-content; border:1px solid var(--hairline)}
+.qty button{width:32px; height:32px; border-radius:9px; border:0; background:none; color:var(--gold-deep);
+  cursor:pointer; display:grid; place-items:center; transition:background var(--dur) var(--ease)}
+.qty button:hover{background:var(--gold-wash)}
+.qty button .i{width:15px;height:15px}
+.qty span{font-size:12.5px; min-width:22px; text-align:center}
+.trash{width:36px; height:36px; border-radius:11px; border:0; background:none; color:var(--text-3);
+  cursor:pointer; display:grid; place-items:center; transition:color var(--dur) var(--ease)}
+.trash:hover{color:var(--danger)}
+.trash .i{width:16px;height:16px}
+.sumrow{display:flex; justify-content:space-between; font-size:13px; padding:8px 0; color:var(--text-3)}
+.sumrow b{color:var(--text-2); font-weight:500}
+.sumrow.total{color:var(--text); align-items:baseline; border-top:1px solid var(--hairline);
+  margin-top:8px; padding-top:16px; font-size:13px}
+/* big thin numeral, small quiet unit — the value/unit split that gives a
+   total its hierarchy (pattern from Uiverse.io by Yaya12085, MIT) */
+.sumrow.total b{
+  font-family:var(--latin-display); font-size:30px; font-weight:500;
+  letter-spacing:-.5px; color:var(--gold-deep); line-height:1;
+}
+.sumrow.total b .cur{font-family:var(--font); font-size:12px; font-weight:400;
+  color:var(--text-3); margin-inline-start:5px; letter-spacing:0}
+.pay{
+  display:flex; gap:12px; align-items:center; padding:15px; border-radius:14px; width:100%;
+  border:1px solid var(--hairline); background:var(--surface); margin-bottom:10px; cursor:pointer;
+  font-size:13px; font-family:var(--font); color:var(--text); min-height:56px;
+  transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.pay:hover{border-color:var(--hairline-gold)}
+/* Selected state fills the whole row rather than just the dot.
+   Pattern from Uiverse.io by ChristosMourgelas (MIT) — RTL-clean as authored. */
+.pay[aria-pressed="true"]{
+  border-color:var(--espresso); color:var(--cream); background:var(--espresso);
+}
+.pay .pi{width:40px; height:28px; border-radius:7px; background:rgba(255,255,255,.07);
+  display:grid; place-items:center; color:var(--champagne); flex:0 0 40px;
+  transition:background var(--dur) var(--ease), color var(--dur) var(--ease)}
+.pay[aria-pressed="true"] .pi{background:rgba(251,248,243,.16); color:var(--cream)}
+.pay .pi .i{width:17px;height:17px}
+.pay .rd{margin-inline-start:auto; width:20px; height:20px; border-radius:50%;
+  border:1.5px solid var(--hairline); flex:0 0 20px;
+  transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease)}
+.pay[aria-pressed="true"] .rd{border-color:var(--cream);
+  background:radial-gradient(circle, var(--cream) 44%, transparent 48%)}
+.empty{text-align:center; padding:70px 20px}
+.empty .eic{width:64px; height:64px; border-radius:22px; margin:0 auto 18px; display:grid;
+  place-items:center; background:var(--surface); border:1px solid var(--hairline); color:var(--text-3)}
+.empty .eic .i{width:28px;height:28px}
+
+/* — success — */
+.success{text-align:center; padding:36px 20px}
+.success .ok{
+  width:88px; height:88px; border-radius:50%; margin:0 auto 22px; display:grid; place-items:center;
+  background:rgba(107,174,134,.13); border:1px solid rgba(107,174,134,.4); color:var(--success);
+  animation:pop var(--dur-slow) var(--ease-out) both;
+}
+.success .ok .i{width:40px;height:40px;stroke-width:2}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* — profile — */
+.phead{text-align:center; padding:14px 20px 24px}
+.phead .pa{width:84px; height:84px; border-radius:28px; margin:0 auto 14px;
+  background:var(--surface-3); border:1px solid var(--hairline);
+  display:grid; place-items:center; color:var(--gold-deep)}
+.phead .pa .i{width:34px;height:34px}
+.phead h3{font-size:18px; font-weight:800}
+.phead p{font-size:12px; color:var(--text-3); margin-top:5px}
+.pstats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding-inline:20px; margin-bottom:22px}
+.pstat{background:var(--surface); border:1px solid var(--hairline); border-radius:15px;
+  padding:14px 6px; text-align:center}
+.pstat b{display:block; font-size:19px; color:var(--gold-deep); font-family:var(--latin-display); font-weight:600}
+.pstat span{font-size:10px; color:var(--text-3)}
+.mrow{
+  display:flex; align-items:center; gap:13px; width:100%; min-height:56px; padding:0 20px;
+  cursor:pointer; border:0; border-bottom:1px solid var(--hairline); background:none;
+  font-size:13.5px; font-family:var(--font); color:var(--text); text-align:start;
+  transition:background var(--dur) var(--ease);
+}
+.mrow:hover{background:rgba(255,255,255,.03)}
+.mrow .mi{width:38px; height:38px; flex:0 0 38px; border-radius:12px; background:var(--surface);
+  display:grid; place-items:center; color:var(--champagne)}
+.mrow .mi .i{width:17px;height:17px}
+.mrow .ma{margin-inline-start:auto; color:var(--text-3)}
+.mrow .ma .i{width:16px;height:16px}
+
+/* — toast + sheet modal — */
+.toast{
+  position:absolute; bottom:96px; left:50%; transform:translate(-50%,14px); z-index:var(--z-toast);
+  background:var(--espresso); border:0; color:var(--cream); padding:13px 22px;
+  border-radius:14px; font-size:12.5px; opacity:0; pointer-events:none; box-shadow:var(--e3);
+  white-space:nowrap; display:flex; align-items:center; gap:9px;
+  transition:opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.toast.on{opacity:1; transform:translate(-50%,0)}
+.toast .i{width:15px;height:15px;color:#D9A87E}
+.modal{position:absolute; inset:0; z-index:var(--z-overlay); display:none; align-items:flex-end}
+.modal.on{display:flex}
+.modal .scrim{position:absolute; inset:0; background:rgba(46,38,32,.42); backdrop-filter:blur(4px);
+  border:0; width:100%; cursor:pointer}
+.modal .body{
+  position:relative; width:100%; background:var(--surface); border-radius:var(--r-2xl) var(--r-2xl) 0 0;
+  padding:12px 20px 30px; border-top:1px solid var(--hairline-gold); max-height:80%; overflow-y:auto;
+  animation:up var(--dur-slow) var(--ease) both;
+}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.grab{width:38px; height:4px; border-radius:3px; background:var(--hairline); margin:0 auto 18px}
+
+/* ============================================================
+   FOCUS MODE — phone only, presentation chrome hidden
+   ============================================================ */
+/* Real member of the navbar flex row — not an overlay — so its baseline,
+   height and gutter come from the same rhythm as the nav links. */
+.focusbtn{
+  flex:0 0 auto; margin-inline-start:auto;
+  display:inline-flex; align-items:center; justify-content:center; gap:9px;
+  height:40px; min-height:40px; padding:0 15px; border-radius:12px;
+  cursor:pointer; font-family:var(--font); font-size:12.5px; font-weight:500;
+  color:var(--text-2); background:rgba(255,255,255,.04);
+  border:1px solid var(--hairline); white-space:nowrap;
+  transition:color var(--dur) var(--ease), border-color var(--dur) var(--ease),
+             background var(--dur) var(--ease);
+}
+.focusbtn:hover{color:var(--gold-deep); border-color:var(--hairline-gold);
+  background:var(--gold-wash)}
+.focusbtn:active{background:rgba(200,164,77,.16)}
+.focusbtn .i{width:16px;height:16px}
+/* label + icon swap between enter / exit states */
+.focusbtn .lbl-off,.focusbtn .ic-exit{display:none}
+body.focus .focusbtn .lbl-on,body.focus .focusbtn .ic-enter{display:none}
+body.focus .focusbtn .lbl-off{display:inline}
+body.focus .focusbtn .ic-exit{display:inline-block}
+body.focus .focusbtn{color:var(--gold-deep); border-color:var(--hairline-gold)}
+
+/* Focus mode keeps the bar in place so the control never jumps — the bar
+   simply loses its surface and its contents. */
+body.focus .topnav{
+  height:52px; background:transparent; border-bottom-color:transparent;
+  backdrop-filter:none;
+}
+body.focus .nav-brand,
+body.focus .nav-links{display:none}
+body.focus .stage{padding-top:calc(52px + clamp(10px,1.6vh,20px))}
+body.focus .credit{opacity:.55}
+
+/* ============================================================
+   CREDIT
+   ============================================================ */
+.credit{
+  position:relative; z-index:var(--z-base); grid-column:1 / -1; display:flex; align-items:center;
+  gap:16px; direction:ltr; justify-content:center; padding-top:8px;
+}
+.credit .ln{width:min(160px,18vw); height:1px;
+  background:linear-gradient(90deg,transparent,var(--hairline-gold),transparent)}
+.credit .tx{font-family:var(--latin); font-size:10.5px; letter-spacing:2px; color:var(--text-3);
+  text-transform:uppercase; white-space:nowrap}
+.credit .tx b{color:var(--gold-deep); font-weight:600; letter-spacing:2.4px}
+
+/* ============================================================
+   RESPONSIVE — 1440 / 1024 / 768 / 375
+   ============================================================ */
+/* ---- ≤1180px: labels are the first thing to go, icons stay 44px ---- */
+@media (max-width:1320px){
+  /* toggle sheds its label first — it is the least essential text in the bar */
+  .focusbtn{width:40px; padding:0; gap:0}
+  .focusbtn .lbl-on,.focusbtn .lbl-off{display:none !important}
+  .nav-link span{display:none}
+  .nav-link{padding:0; width:44px; justify-content:center}
+  .nav-link .i{width:18px;height:18px}
+  .nav-links{gap:4px; justify-content:flex-start}
+}
+/* ---- ≤820px: tighten the bar, drop the latin lockup ---- */
+@media (max-width:820px){
+  .topnav{height:60px; gap:12px; padding-inline:14px}
+  .nav-brand span{display:none}
+  .nav-brand b{font-size:23px}
+  .stage{padding-top:calc(60px + 14px)}
+  .focusbtn{width:38px; height:38px; min-height:38px}
+}
+
+/* ============================================================
+   ≤640px — NATIVE MODE
+   On a real phone the device frame is redundant (and 392px will not
+   fit a 360px viewport), so the chrome is dropped and the app fills
+   the screen. dvh so mobile browser bars don't crop the tab bar.
+   Also covers short landscape phones, where a framed 838px device could
+   never fit the viewport height.
+   ============================================================ */
+@media (max-width:640px),
+       (max-height:560px) and (orientation:landscape) and (max-width:950px){
+  body{padding:0}
+  .topnav{height:54px; padding-inline:12px; gap:10px}
+  .nav-brand b{font-size:20px}
+  .nav-link{width:42px}
+
+  .stage{padding:54px 0 0; min-height:100dvh; gap:0; align-content:start}
+  .devicecol{width:100%}
+
+  /* fills a handset, but capped so a 640px viewport doesn't stretch a
+     layout designed for ~392px */
+  .device{
+    width:100%; max-width:560px; margin-inline:auto;
+    height:calc(100dvh - 54px - 30px);
+    transform:none !important; margin-block:0;
+  }
+  .device::before,.device::after{display:none}       /* bloom + reflection */
+  .frame{
+    width:100%; height:100%; padding:0; border-radius:0;
+    background:var(--ink); box-shadow:none;
+  }
+  .frame i[class^="btn-"]{display:none}              /* physical buttons */
+  .screen-wrap{border-radius:0}
+  .glare,.island{display:none}
+  .statusbar{display:none}                           /* device has a real one */
+
+  .focusbtn{display:none}                            /* already fullscreen */
+  .nav-links{margin-inline-start:auto}
+  .credit{height:30px; padding:0}
+  .credit .ln{display:none}
+  .credit .tx{font-size:8.5px; letter-spacing:1.4px}
+
+  /* app-side breathing room on narrow screens */
+  .pad,.grid,.cat-row,.hscroll,.opt-grid,.color-grid{padding-inline:16px}
+  .searchbar,.promo{margin-inline:16px; width:calc(100% - 32px)}
+  .hero{margin-inline:16px}
+  .sheet{padding-inline:16px}
+}
+
+/* ---- very small / older handsets ---- */
+@media (max-width:380px){
+  .grid{gap:10px}
+  .prod .img{height:158px}
+  .hero{height:196px}
+  .hero h2{font-size:26px}
+  .opt-grid{gap:8px}
+  .color-grid{gap:9px}
+}
+
+/* ---- short landscape: reclaim the credit row, shrink the tab bar ---- */
+@media (max-height:560px) and (orientation:landscape) and (max-width:950px){
+  .device{height:calc(100dvh - 54px); max-width:none}
+  .credit{display:none}
+  .tabbar{height:54px; bottom:8px}
+  .tab{height:44px}
+  .tab .i{width:18px;height:18px}
+  .tab-center{width:44px;height:44px;margin-top:-16px}
+  .screen{padding-bottom:76px}
+  .hero{height:170px}
+}
+
+/* reduced motion — kill all non-essential movement */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important; animation-iteration-count:1 !important;
+    transition-duration:.01ms !important; scroll-behavior:auto !important;
+  }
+  .screen{transform:none}
+}
+</style>
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true"></div>
+
+<!-- ============================================================
+     ICON SPRITE — Lucide-derived 24px stroke set
+     ============================================================ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 7h12l1.2 13.2a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1L6 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9.5" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h9.1a1.5 1.5 0 0 0 1.5-1.2L21 7H6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M20 4 8.6 15.4"/><path d="M14.2 13.6 20 20"/><path d="M8.6 8.6 12 12"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 1 0-12 0c0 6-2 7.5-2 7.5h16s-2-1.5-2-7.5Z"/><path d="M13.7 19.5a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15 3.5 9.4A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.5 2.1c0 5.6-8.5 11.1-8.5 11.1Z"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.5h3.4L8 6h8l1.6 2.5H21v11H3v-11Z"/><circle cx="12" cy="13.6" r="3.4"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M15.5 2.6 21.4 8.5a1.4 1.4 0 0 1 0 2L10.5 21.4a1.4 1.4 0 0 1-2 0L2.6 15.5a1.4 1.4 0 0 1 0-2L13.5 2.6a1.4 1.4 0 0 1 2 0Z"/><path d="m7 12 2 2"/><path d="m10 9 2 2"/><path d="m13 6 2 2"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><path d="M4 17h4"/><path d="M12 17h8"/><circle cx="16" cy="7" r="2.1"/><circle cx="10" cy="17" r="2.1"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16"/><path d="m3.5 16.5 3.5 3.5 3.5-3.5"/><path d="M17 20V4"/><path d="m13.5 7.5 3.5-3.5 3.5 3.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.5h16"/><path d="M9 6.5V4.5h6v2"/><path d="M6.5 6.5 7.5 20h9l1-13.5"/><path d="M10.5 10v6"/><path d="M13.5 10v6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.9 6.3.7-4.7 4.4 1.3 6.4L12 17.2 6.4 20.4l1.3-6.4L3 9.6l6.3-.7L12 3Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="M12 3 3.5 7.4v9.2L12 21l8.5-4.4V7.4L12 3Z"/><path d="M3.5 7.4 12 12l8.5-4.6"/><path d="M12 12v9"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/><path d="M12 3.4a13 13 0 0 1 0 17.2 13 13 0 0 1 0-17.2Z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.6c0 4.1-3.8 7.4-8.5 7.4a9.8 9.8 0 0 1-2.8-.4L4 20.5l1.5-3.7A7 7 0 0 1 3.5 11.6C3.5 7.5 7.3 4.2 12 4.2s8.5 3.3 8.5 7.4Z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="2.6" y="5.4" width="18.8" height="13.2" rx="2.4"/><path d="M2.6 10h18.8"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.6" y="6" width="18.8" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5"/><path d="M18 9.5v5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9 12 3.5Z"/><path d="M18.6 3v3"/><path d="M20.1 4.5h-3"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7.4" width="18" height="12.2" rx="2.2"/><path d="M9 7.4V5.8a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 5.8v1.6"/><path d="M3 12.6h18"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2"/><path d="M12 19v2"/><path d="M3 12h2"/><path d="M19 12h2"/><path d="m5.6 5.6 1.4 1.4"/><path d="m17 17 1.4 1.4"/><path d="m18.4 5.6-1.4 1.4"/><path d="m7 17-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.4 8.4 0 0 1 9.8 4 8.6 8.6 0 1 0 20 14.2Z"/></symbol>
+  <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M9 3.5 4 6.2l1.6 4.3 1.9-.7V20.5h9V9.8l1.9.7L20 6.2 15 3.5a3 3 0 0 1-6 0Z"/></symbol>
+  <symbol id="i-flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4"/><path d="M12 9.6c0-2.7-.9-4.6-2.4-4.6S7.2 6.9 7.2 9.6c0 1.1 1 2.4 2.4 2.4"/><path d="M14.4 12c2.7 0 4.6-.9 4.6-2.4S17.1 5.2 14.4 5.2c-1.1 0-2.4 1-2.4 2.4"/><path d="M12 14.4c0 2.7.9 4.6 2.4 4.6s2.4-1.9 2.4-4.6c0-1.1-1-2.4-2.4-2.4"/><path d="M9.6 12c-2.7 0-4.6.9-4.6 2.4s1.9 2.4 4.6 2.4c1.1 0 2.4-1 2.4-2.4"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 4v5h-5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 15v3.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V15"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 5.8v6c0 4.5 3 8 7 9.2 4-1.2 7-4.7 7-9.2v-6L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.6 6.5h11v9h-11z"/><path d="M13.6 10h3.6l3.2 3.2v2.3h-6.8"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.4" y="5.4" width="17.2" height="15.2" rx="2.4"/><path d="M3.4 10h17.2"/><path d="M8 3.4v4"/><path d="M16 3.4v4"/></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M16.5 3.5 20.5 7.5 9 19H5v-4L16.5 3.5Z"/><path d="M14.5 5.5 18.5 9.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14"/><path d="M17 8.5 20.5 12 17 15.5"/><path d="M20.5 12h-10"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.5"/><path d="M12 7.8v.6"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path d="M15.6 12.4c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.5-.15-2.8.85-3.5.85-.7 0-1.8-.83-3-.81-1.55.02-2.98.9-3.77 2.28-1.6 2.8-.4 6.95 1.16 9.22.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.6-.75 3-.75s1.8.75 3 .72c1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.42-3.67Z"/><path d="M13.3 5.3c.63-.77 1.06-1.83.94-2.9-.91.04-2.01.61-2.66 1.37-.58.68-1.09 1.76-.95 2.8 1.01.08 2.04-.51 2.67-1.27Z"/></symbol>
+  <symbol id="i-knet" viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="2.4"/><path d="M8 9.2v5.6"/><path d="m12.4 9.2-3 2.8 3 2.8"/><path d="M15.4 9.2v5.6"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></symbol>
+</defs>
+</svg>
+
+<!-- ============================================================
+     STAGE
+     ============================================================ -->
+<header class="topnav">
+  <a class="nav-brand" href="#" onclick="go('home');return false">
+    <b>عباية</b><span>Abaya</span>
+  </a>
+  <nav class="nav-links" id="navLinks" aria-label="شاشات التطبيق">
+    <span class="nav-ind" id="navInd" aria-hidden="true"></span>
+  </nav>
+  <button class="focusbtn" id="focusBtn" aria-pressed="false"
+          title="عرض الجوال فقط (F)" onclick="toggleFocus()">
+    <svg class="i ic-enter" aria-hidden="true"><use href="#i-maximize"/></svg>
+    <svg class="i ic-exit" aria-hidden="true"><use href="#i-minimize"/></svg>
+    <span class="lbl-on">عرض الجوال فقط</span>
+    <span class="lbl-off">عرض التفاصيل</span>
+  </button>
+</header>
+
+<main class="stage">
+  <!-- device column -->
+  <section class="devicecol">
+    <div class="device">
+      <div class="frame">
+        <i class="btn-silent"></i><i class="btn-up"></i><i class="btn-down"></i><i class="btn-power"></i>
+        <div class="screen-wrap">
+          <div class="glare" aria-hidden="true"></div>
+          <div class="island" aria-hidden="true"></div>
+
+          <div class="statusbar" aria-hidden="true">
+            <div>٩:٤١</div>
+            <div class="sb-r">
+              <div class="bars"><span></span><span></span><span></span><span></span></div>
+              <span style="font-size:11px">5G</span>
+              <span class="batt"><i></i></span>
+            </div>
+          </div>
+
+          <div class="viewport">
+            <div class="routebar" id="routebar" aria-hidden="true"></div>
+
+            <!-- ================= SPLASH ================= -->
+            <section class="screen active no-tabs" id="s-splash" aria-label="شاشة البداية">
+              <div class="splash-in">
+                <div class="logo">عباية</div>
+                <div class="sub">Abaya</div>
+                <div class="hr-gold"></div>
+                <p class="muted" style="font-size:12px">عبايات كويتية · تفصيل حسب الطلب</p>
+                <svg class="dial" viewBox="0 0 48 48" aria-hidden="true">
+                  <g fill="none">
+                    <line x1="24" y1="2" x2="24" y2="6"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(30 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(60 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(90 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(120 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(150 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(180 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(210 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(240 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(270 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(300 24 24)"></line>
+                    <line x1="24" y1="2" x2="24" y2="6" transform="rotate(330 24 24)"></line>
+                  </g>
+                </svg>
+              </div>
+            </section>
+
+            <!-- ================= HOME ================= -->
+            <section class="screen" id="s-home" aria-label="الرئيسية">
+              <header class="home-head">
+                <div>
+                  <div class="hello"><svg class="i"><use href="#i-moon"/></svg>مساء الخير</div>
+                  <div class="name">أهلاً مستخدم</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center">
+                  <button class="iconbtn" aria-label="الإشعارات" onclick="toast('لا توجد إشعارات جديدة','i-bell')">
+                    <svg class="i"><use href="#i-bell"/></svg></button>
+                  <div class="avatar" aria-hidden="true"><svg class="i"><use href="#i-user"/></svg></div>
+                </div>
+              </header>
+
+              <button class="searchbar" onclick="go('shop')">
+                <svg class="i"><use href="#i-search"/></svg>
+                <span>البحث عن عباءة، قماش، لون…</span>
+              </button>
+
+              <section class="hero" id="hero" aria-roledescription="carousel" aria-label="عروض">
+                <div class="hero-track" id="heroTrack"></div>
+                <div class="hero-dots" id="heroDots" role="tablist" aria-label="الشرائح"></div>
+              </section>
+
+              <div class="section-h pad"><h3>الأقسام</h3>
+                <button onclick="go('shop')">الكل<svg class="i"><use href="#i-chev-l"/></svg></button></div>
+              <div class="cat-row" id="catRow"></div>
+
+              <button class="promo" onclick="go('ar')">
+                <span class="ic"><svg class="i"><use href="#i-camera"/></svg></span>
+                <span>
+                  <h4>تجربة العباءة قبل الشراء</h4>
+                  <p>معاينة مباشرة عبر الكاميرا، بالمقاس واللون المطلوب.</p>
+                </span>
+              </button>
+
+              <div class="section-h pad"><h3>وصل حديثاً</h3>
+                <button onclick="go('shop')">عرض الكل<svg class="i"><use href="#i-chev-l"/></svg></button></div>
+              <div class="grid" id="homeGrid"></div>
+
+              <button class="promo alt" onclick="go('sizing')">
+                <span class="ic"><svg class="i"><use href="#i-ruler"/></svg></span>
+                <span>
+                  <h4>القياس في المنزل</h4>
+                  <p>زيارة لأخذ المقاسات في جميع محافظات الكويت — مجاناً.</p>
+                </span>
+              </button>
+
+              <div class="section-h pad"><h3>الأكثر مبيعاً</h3>
+                <button onclick="go('shop')">عرض الكل<svg class="i"><use href="#i-chev-l"/></svg></button></div>
+              <div class="grid" id="homeGrid2"></div>
+            </section>
+
+            <!-- ================= SHOP ================= -->
+            <section class="screen" id="s-shop" aria-label="المتجر">
+              <div class="topbar">
+                <button class="iconbtn" aria-label="رجوع" onclick="go('home')">
+                  <svg class="i"><use href="#i-chev-r"/></svg></button>
+                <h2>المتجر</h2>
+                <button class="iconbtn" aria-label="تصفية النتائج" onclick="openFilters()">
+                  <svg class="i"><use href="#i-sliders"/></svg></button>
+              </div>
+              <button class="searchbar" style="margin-top:0" onclick="toast('البحث')">
+                <svg class="i"><use href="#i-search"/></svg><span>البحث…</span></button>
+              <div class="hscroll" style="margin-top:14px" id="catPills" role="group" aria-label="الأقسام"></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 20px 10px">
+                <span class="muted" id="shopCount">١٢ منتج</span>
+                <button class="pill" style="border:0;background:none;color:var(--gold-deep);padding:0;gap:6px"
+                        onclick="openSort()"><svg class="i" style="width:14px;height:14px"><use href="#i-sort"/></svg>ترتيب</button>
+              </div>
+              <div class="grid" id="shopGrid"></div>
+            </section>
+
+            <!-- ================= PRODUCT ================= -->
+            <section class="screen no-tabs" id="s-product" aria-label="تفاصيل المنتج">
+              <div class="gallery">
+                <button class="iconbtn gback" aria-label="رجوع" onclick="back()">
+                  <svg class="i"><use href="#i-chev-r"/></svg></button>
+                <button class="iconbtn gfav" aria-label="إضافة للمفضلة" aria-pressed="false"
+                        onclick="toggleFav(this)"><svg class="i"><use href="#i-heart"/></svg></button>
+                <div id="pdImg"></div>
+                <div class="gal-nav" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="sheet">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px">
+                  <div>
+                    <h2 id="pdName" style="font-size:20px; font-weight:800; margin-bottom:7px">—</h2>
+                    <div class="rating">
+                      <svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg>
+                      <svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg>
+                      <svg class="i"><use href="#i-star"/></svg>
+                      <span class="muted" id="pdRate" style="margin-inline-start:4px"></span>
+                    </div>
+                  </div>
+                  <div style="text-align:end">
+                    <div id="pdPrice" style="font-size:22px; font-weight:800; color:var(--gold-deep)">—</div>
+                    <div class="muted" style="font-size:11px">د.ك</div>
+                  </div>
+                </div>
+
+                <p class="muted" style="margin-top:14px" id="pdDesc"></p>
+
+                <div style="margin-top:22px">
+                  <div style="display:flex; justify-content:space-between; align-items:center">
+                    <b style="font-size:13.5px">اللون</b><span class="muted" id="pdColorName"></span>
+                  </div>
+                  <div class="swatches" id="pdSwatches" role="group" aria-label="اختيار اللون"></div>
+                </div>
+
+                <div style="margin-top:22px">
+                  <div style="display:flex; justify-content:space-between; align-items:center">
+                    <b style="font-size:13.5px">المقاس</b>
+                    <button style="background:none;border:0;color:var(--gold-deep);font-family:var(--font);
+                                   font-size:12px;cursor:pointer;min-height:44px"
+                            onclick="go('sizing')">دليل المقاسات</button>
+                  </div>
+                  <div class="sizes" id="pdSizes" role="group" aria-label="اختيار المقاس"></div>
+                  <div class="guide" style="margin-top:12px">
+                    <svg class="i"><use href="#i-ruler"/></svg>
+                    <div>غير متأكد من المقاس؟ <button onclick="go('sizing')">إدخال القياسات</button>
+                    أو طلب زيارة قياس مجاناً.</div>
+                  </div>
+                </div>
+
+                <button class="acc" style="margin-top:18px" onclick="toast('كريب ياباني ٩٥٪ · بطانة حرير','i-info')">
+                  <span>التفاصيل والخامة</span><svg class="i"><use href="#i-chev-l"/></svg></button>
+                <button class="acc" onclick="toast('توصيل خلال ٤٨ ساعة داخل الكويت','i-truck')">
+                  <span>الشحن والإرجاع</span><svg class="i"><use href="#i-chev-l"/></svg></button>
+
+                <div class="section-h"><h3 style="font-size:15px">آراء العملاء</h3>
+                  <button onclick="toast('كل التقييمات')">الكل<svg class="i"><use href="#i-chev-l"/></svg></button></div>
+                <div class="review">
+                  <div class="ra"><svg class="i"><use href="#i-user"/></svg></div>
+                  <div>
+                    <div style="font-size:12.5px; font-weight:600; margin-bottom:4px; display:flex; gap:7px; align-items:center">
+                      مستخدم ١ <span class="rating">
+                        <svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg>
+                        <svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg>
+                        <svg class="i"><use href="#i-star"/></svg></span>
+                    </div>
+                    <p class="muted" style="font-size:11.5px">القماش خفيف وثقيل بنفس الوقت، ممتاز لجو الكويت. المقاس مضبوط.</p>
+                  </div>
+                </div>
+                <div class="review">
+                  <div class="ra"><svg class="i"><use href="#i-user"/></svg></div>
+                  <div>
+                    <div style="font-size:12.5px; font-weight:600; margin-bottom:4px; display:flex; gap:7px; align-items:center">
+                      مستخدم ٢ <span class="rating">
+                        <svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg>
+                        <svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg></span>
+                    </div>
+                    <p class="muted" style="font-size:11.5px">التطريز نظيف جداً. طلبت زيارة القياس والخدمة كانت سريعة.</p>
+                  </div>
+                </div>
+
+                <div class="buybar">
+                  <button class="iconbtn" style="width:54px;height:54px;flex:0 0 54px;border-radius:16px"
+                          aria-label="تجربة بالكاميرا" onclick="go('ar')">
+                    <svg class="i"><use href="#i-camera"/></svg></button>
+                  <button class="btn btn-gold" onclick="addCurrentToCart()">
+                    <svg class="i"><use href="#i-bag"/></svg>إضافة للسلة</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- ================= DESIGNER ================= -->
+            <section class="screen" id="s-designer" aria-label="مصمم العباءة">
+              <div class="dz-preview">
+                <button class="iconbtn" style="position:absolute;top:12px;inset-inline-start:16px;z-index:3"
+                        aria-label="رجوع" onclick="go('home')"><svg class="i"><use href="#i-chev-r"/></svg></button>
+                <button class="iconbtn dz-spin" aria-label="تدوير المعاينة" onclick="spin()">
+                  <svg class="i"><use href="#i-rotate"/></svg></button>
+                <div id="dzImg"></div>
+                <div class="dz-chip" aria-live="polite"><span id="dzPrice">—</span><small>د.ك</small></div>
+              </div>
+
+              <div class="steps" id="dzSteps" aria-hidden="true"></div>
+
+              <div class="pad" style="margin-top:16px">
+                <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px">
+                  <h3 id="dzTitle" style="font-size:17px; font-weight:800">—</h3>
+                  <span class="muted" id="dzStepN"></span>
+                </div>
+                <p class="muted" id="dzHint" style="margin:7px 0 16px"></p>
+              </div>
+
+              <div id="dzBody"></div>
+
+              <div class="pad" style="margin-top:24px">
+                <div class="card" style="margin-bottom:14px">
+                  <div style="font-size:12.5px; font-weight:700; margin-bottom:10px">ملخص التصميم</div>
+                  <div id="dzSummary" class="muted" style="font-size:11.5px; line-height:2.1"></div>
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-ghost" style="flex:0 0 38%" onclick="dzPrev()">السابق</button>
+                  <button class="btn btn-gold" id="dzNext" onclick="dzNext()">التالي</button>
+                </div>
+                <div style="height:16px"></div>
+              </div>
+            </section>
+
+            <!-- ================= SIZING ================= -->
+            <section class="screen" id="s-sizing" aria-label="القياسات">
+              <div class="topbar">
+                <button class="iconbtn" aria-label="رجوع" onclick="go('home')">
+                  <svg class="i"><use href="#i-chev-r"/></svg></button>
+                <h2>القياسات</h2><div style="width:44px"></div>
+              </div>
+              <div class="pad">
+                <p class="muted" style="margin-bottom:18px">
+                  طريقة أخذ المقاس — يُحفظ في الحساب ويُستخدم مع كل طلب.</p>
+
+                <button class="choice" id="ch-self" aria-pressed="true" onclick="pickSize('self')">
+                  <span class="ci"><svg class="i"><use href="#i-note"/></svg></span>
+                  <span><h4>إدخال القياسات يدوياً</h4><p>٦ قياسات فقط</p></span>
+                </button>
+                <button class="choice" id="ch-visit" aria-pressed="false" onclick="pickSize('visit')">
+                  <span class="ci"><svg class="i"><use href="#i-house"/></svg></span>
+                  <span><h4>طلب زيارة للمنزل</h4><p>خدمة مجانية · جميع محافظات الكويت · خلال ٢٤ ساعة</p></span>
+                </button>
+                <button class="choice" id="ch-std" aria-pressed="false" onclick="pickSize('std')">
+                  <span class="ci"><svg class="i"><use href="#i-ruler"/></svg></span>
+                  <span><h4>استخدام مقاس جاهز</h4><p>S / M / L / XL حسب جدول المقاسات</p></span>
+                </button>
+              </div>
+
+              <!-- self -->
+              <div class="pad" id="sz-self" style="margin-top:24px">
+                <div class="guide" style="margin-bottom:18px">
+                  <svg class="i"><use href="#i-info"/></svg>
+                  <div>بشريط قياس قماشي مع الوقوف باستقامة. كل القياسات بالسنتيمتر.</div>
+                </div>
+                <div class="two">
+                  <div class="field"><input id="m1" type="number" inputmode="numeric" value="145" placeholder=" "><label for="m1">الطول الكلي</label></div>
+                  <div class="field"><input id="m2" type="number" inputmode="numeric" value="38" placeholder=" "><label for="m2">عرض الكتف</label></div>
+                </div>
+                <div class="two">
+                  <div class="field"><input id="m3" type="number" inputmode="numeric" value="60" placeholder=" "><label for="m3">طول الكم</label></div>
+                  <div class="field"><input id="m4" type="number" inputmode="numeric" value="96" placeholder=" "><label for="m4">محيط الصدر</label></div>
+                </div>
+                <div class="two">
+                  <div class="field"><input id="m5" type="number" inputmode="numeric" value="84" placeholder=" "><label for="m5">محيط الخصر</label></div>
+                  <div class="field"><input id="m6" type="number" inputmode="numeric" value="140" placeholder=" "><label for="m6">محيط الأسفل</label></div>
+                </div>
+                <div class="field">
+                  <textarea id="m7" placeholder=" "></textarea><label for="m7">ملاحظات للخيّاط (اختياري)</label></div>
+                <button class="btn btn-gold" onclick="saveSize()">
+                  <svg class="i"><use href="#i-check"/></svg>حفظ القياسات</button>
+                <div style="height:20px"></div>
+              </div>
+
+              <!-- visit -->
+              <div class="pad" id="sz-visit" style="margin-top:24px; display:none">
+                <div class="guide" style="margin-bottom:18px">
+                  <svg class="i"><use href="#i-truck"/></svg>
+                  <div>فريق قياس معتمد يصل للمنزل. الزيارة مجانية بدون التزام بالشراء.</div>
+                </div>
+                <div class="field filled">
+                  <select id="v1">
+                    <option>العاصمة</option><option>حولي</option><option>الفروانية</option>
+                    <option>الأحمدي</option><option>الجهراء</option><option>مبارك الكبير</option>
+                  </select><label for="v1">المحافظة</label>
+                </div>
+                <div class="two">
+                  <div class="field"><input id="v2" placeholder=" "><label for="v2">المنطقة</label></div>
+                  <div class="field"><input id="v3" placeholder=" "><label for="v3">القطعة</label></div>
+                </div>
+                <div class="two">
+                  <div class="field"><input id="v4" placeholder=" "><label for="v4">الشارع</label></div>
+                  <div class="field"><input id="v5" placeholder=" "><label for="v5">المنزل / الشقة</label></div>
+                </div>
+                <div class="field">
+                  <input id="v6" type="tel" inputmode="tel" value="+965 5" dir="ltr"
+                         placeholder=" " style="text-align:start"><label for="v6">رقم الهاتف</label></div>
+                <div class="stack"><span class="stack-h" id="lbl-day">اليوم</span>
+                  <div class="slotgrid" id="visitDays" role="group" aria-labelledby="lbl-day"></div></div>
+                <div class="stack"><span class="stack-h" id="lbl-time">الوقت</span>
+                  <div class="slotgrid" id="visitTimes" role="group" aria-labelledby="lbl-time"></div></div>
+                <button class="btn btn-gold" onclick="bookVisit()">
+                  <svg class="i"><use href="#i-calendar"/></svg>تأكيد حجز الزيارة</button>
+                <div style="height:20px"></div>
+              </div>
+
+              <!-- standard -->
+              <div class="pad" id="sz-std" style="margin-top:24px; display:none">
+                <div class="card">
+                  <div class="tbl-h"><span>المقاس</span><span>الصدر</span><span>الخصر</span><span>الطول</span></div>
+                  <div id="szTable" role="group" aria-label="جدول المقاسات"></div>
+                </div>
+                <div style="height:16px"></div>
+                <button class="btn btn-gold" onclick="saveSize()">
+                  <svg class="i"><use href="#i-check"/></svg>حفظ المقاس المختار</button>
+                <div style="height:20px"></div>
+              </div>
+            </section>
+
+            <!-- ================= AR ================= -->
+            <section class="screen no-tabs" id="s-ar" aria-label="التجربة الافتراضية">
+              <div class="ar-stage">
+                <video id="arVideo" autoplay playsinline muted></video>
+                <img id="arPhoto" alt="الصورة المرفوعة للتجربة الافتراضية">
+
+                <div class="ar-fallback" id="arFallback">
+                  <div>
+                    <div class="bigic"><svg class="i"><use href="#i-camera"/></svg></div>
+                    <h3 style="font-size:17px; margin-bottom:10px">التجربة الافتراضية</h3>
+                    <p class="muted" style="font-size:12.5px; margin-bottom:22px">
+                      تشغيل الكاميرا والوقوف على بُعد خطوتين.</p>
+                    <button class="btn btn-gold" onclick="startAR()">
+                      <svg class="i"><use href="#i-camera"/></svg>تشغيل الكاميرا</button>
+                    <div style="height:10px"></div>
+                    <button class="btn btn-ghost" onclick="document.getElementById('arFile').click()">
+                      <svg class="i"><use href="#i-upload"/></svg>رفع صورة</button>
+                    <input type="file" id="arFile" accept="image/*" hidden onchange="usePhoto(event)">
+                    <p class="muted" style="font-size:10.5px; margin-top:18px; display:flex;
+                       gap:7px; align-items:center; justify-content:center">
+                      <svg class="i" style="width:13px;height:13px;color:var(--success)"><use href="#i-shield"/></svg>
+                      المعالجة داخل الجهاز.</p>
+                  </div>
+                </div>
+
+                <div class="ar-scan" id="arScan" aria-hidden="true">
+                  <div class="box"></div><div class="beam"></div>
+                </div>
+
+                <div class="ar-overlay" id="arOverlay" style="opacity:0" aria-hidden="true"></div>
+
+                <div class="ar-top">
+                  <button class="iconbtn" aria-label="رجوع" onclick="stopAR();back()">
+                    <svg class="i"><use href="#i-chev-r"/></svg></button>
+                  <div class="ar-status" role="status"><span class="dot"></span><span id="arStatus">الكاميرا متوقفة</span></div>
+                  <button class="iconbtn" aria-label="تبديل الكاميرا" onclick="flipCam()">
+                    <svg class="i"><use href="#i-rotate"/></svg></button>
+                </div>
+
+                <div class="ar-bottom" id="arBottom" hidden>
+                  <div class="ar-slider">
+                    <label for="arSize"><span>الحجم</span><span id="arSizeV">١٠٠٪</span></label>
+                    <input type="range" id="arSize" min="55" max="165" value="100" oninput="applyAR()">
+                  </div>
+                  <div class="ar-slider">
+                    <label for="arPos"><span>الموضع الرأسي</span><span id="arPosV">١٠</span></label>
+                    <input type="range" id="arPos" min="-160" max="160" value="10" oninput="applyAR()">
+                  </div>
+                  <div class="ar-looks" id="arLooks" role="group" aria-label="اختيار الإطلالة"></div>
+                  <div class="ar-ctrl">
+                    <button class="iconbtn" style="width:48px;height:48px" aria-label="مصمم العباءة"
+                            onclick="go('designer')"><svg class="i"><use href="#i-scissors"/></svg></button>
+                    <button class="shutter" aria-label="التقاط صورة" onclick="snap()"><i></i></button>
+                    <button class="iconbtn" style="width:48px;height:48px" aria-label="إضافة للسلة"
+                            onclick="addCurrentToCart()"><svg class="i"><use href="#i-bag"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ================= CART ================= -->
+            <section class="screen" id="s-cart" aria-label="سلة المشتريات">
+              <div class="topbar">
+                <button class="iconbtn" aria-label="رجوع" onclick="back()">
+                  <svg class="i"><use href="#i-chev-r"/></svg></button>
+                <h2>سلة المشتريات</h2><div style="width:44px"></div>
+              </div>
+              <div class="pad" id="cartList"></div>
+              <div class="pad" id="cartSummary" style="margin-top:22px">
+                <div style="display:flex; gap:9px; align-items:flex-start; margin-bottom:14px">
+                  <div class="field" style="flex:1; margin-bottom:0">
+                    <input id="promo" placeholder=" "><label for="promo">كود الخصم</label>
+                  </div>
+                  <button class="btn btn-ghost" style="width:auto; padding:0 22px"
+                          onclick="toast('كود غير صالح','i-x')">تطبيق</button>
+                </div>
+                <div class="card">
+                  <div class="sumrow"><span>المجموع الفرعي</span><b id="sumSub">—</b></div>
+                  <div class="sumrow"><span>التوصيل</span><b style="color:var(--success)">مجاني</b></div>
+                  <div class="sumrow"><span>خدمة التفصيل</span><b id="sumTailor">—</b></div>
+                  <div class="sumrow total"><span>الإجمالي</span><b id="sumTotal">—</b></div>
+                </div>
+                <div style="height:16px"></div>
+                <button class="btn btn-gold" onclick="go('checkout')">
+                  إتمام الطلب<svg class="i"><use href="#i-chev-l"/></svg></button>
+                <div style="height:20px"></div>
+              </div>
+            </section>
+
+            <!-- ================= CHECKOUT ================= -->
+            <section class="screen no-tabs" id="s-checkout" aria-label="الدفع">
+              <div class="topbar">
+                <button class="iconbtn" aria-label="رجوع" onclick="go('cart')">
+                  <svg class="i"><use href="#i-chev-r"/></svg></button>
+                <h2>الدفع</h2><div style="width:44px"></div>
+              </div>
+              <div class="pad">
+                <h3 style="font-size:14.5px; margin-bottom:12px">عنوان التوصيل</h3>
+                <div class="card" style="display:flex; gap:12px; align-items:center; margin-bottom:24px">
+                  <div style="width:42px;height:42px;border-radius:14px;background:rgba(0,0,0,.45);
+                              display:grid;place-items:center;color:var(--champagne)">
+                    <svg class="i"><use href="#i-pin"/></svg></div>
+                  <div style="flex:1">
+                    <div style="font-size:13px; font-weight:600">المنزل</div>
+                    <div class="muted" style="font-size:11px">حولي، السالمية، ق٤ ش١٢ منزل ٢٥</div>
+                  </div>
+                  <button style="background:none;border:0;color:var(--gold-deep);font-size:12px;
+                                 font-family:var(--font);cursor:pointer;min-height:44px;
+                                 min-width:52px;padding:0 8px"
+                          onclick="toast('تغيير العنوان','i-pin')">تغيير</button>
+                </div>
+
+                <h3 style="font-size:14.5px; margin-bottom:12px">طريقة الدفع</h3>
+                <div id="payList" role="group" aria-label="طريقة الدفع"></div>
+
+                <div class="card" style="margin-top:22px">
+                  <div class="sumrow"><span>المنتجات</span><b id="coSub">—</b></div>
+                  <div class="sumrow"><span>التوصيل</span><b style="color:var(--success)">مجاني</b></div>
+                  <div class="sumrow total"><span>الإجمالي</span><b id="coTotal">—</b></div>
+                </div>
+                <div style="height:18px"></div>
+                <button class="btn btn-gold" id="payBtn" onclick="placeOrder()">إتمام الدفع</button>
+                <p class="muted" style="text-align:center; font-size:10.5px; margin-top:14px;
+                   display:flex; gap:7px; align-items:center; justify-content:center">
+                  <svg class="i" style="width:13px;height:13px;color:var(--success)"><use href="#i-shield"/></svg>
+                  دفع آمن ومشفّر</p>
+                <div style="height:20px"></div>
+              </div>
+            </section>
+
+            <!-- ================= SUCCESS ================= -->
+            <section class="screen no-tabs" id="s-done" aria-label="تأكيد الطلب">
+              <div class="success">
+                <div class="ok"><svg class="i"><use href="#i-check"/></svg></div>
+                <h2 style="font-size:21px; font-weight:800; margin-bottom:10px">تم استلام طلبك</h2>
+                <p class="muted" style="margin-bottom:6px">رقم الطلب
+                  <b style="color:var(--gold-deep)">#KW-٢٤٨١</b></p>
+                <p class="muted" style="margin-bottom:26px">بنتواصل معك خلال ساعة لتأكيد موعد التفصيل.</p>
+                <div class="card" style="text-align:start; margin-bottom:22px">
+                  <div class="sumrow"><span>الحالة</span><b style="color:var(--gold-deep)">قيد التجهيز</b></div>
+                  <div class="sumrow"><span>التسليم المتوقع</span><b>٥ أيام عمل</b></div>
+                  <div class="sumrow"><span>طريقة الدفع</span><b id="donePay">KNET</b></div>
+                </div>
+                <button class="btn btn-gold" onclick="go('home')">متابعة التسوق</button>
+                <div style="height:10px"></div>
+                <button class="btn btn-ghost" onclick="toast('تتبع الطلب','i-package')">
+                  <svg class="i"><use href="#i-package"/></svg>تتبع الطلب</button>
+              </div>
+            </section>
+
+            <!-- ================= PROFILE ================= -->
+            <section class="screen" id="s-profile" aria-label="حسابي">
+              <div class="topbar"><div style="width:44px"></div><h2>حسابي</h2>
+                <button class="iconbtn" aria-label="الإعدادات" onclick="toast('الإعدادات','i-sliders')">
+                  <svg class="i"><use href="#i-sliders"/></svg></button></div>
+              <div class="phead">
+                <div class="pa"><svg class="i"><use href="#i-user"/></svg></div>
+                <h3>مستخدم</h3>
+                <p>+965 5•• ••• ••  ·  عضوية ذهبية</p>
+              </div>
+              <div class="pstats">
+                <div class="pstat"><b>٧</b><span>طلبات</span></div>
+                <div class="pstat"><b>١٢</b><span>مفضلة</span></div>
+                <div class="pstat"><b>٣٤٠</b><span>نقطة</span></div>
+              </div>
+              <div id="profileMenu"></div>
+              <div class="pad" style="margin-top:22px">
+                <button class="btn btn-ghost" style="color:var(--danger)" onclick="toast('تم تسجيل الخروج','i-logout')">
+                  <svg class="i"><use href="#i-logout"/></svg>تسجيل الخروج</button>
+              </div>
+            </section>
+
+          </div><!-- /viewport -->
+
+          <!-- ================= TAB BAR ================= -->
+          <nav class="tabbar" id="tabbar" aria-label="التنقل الرئيسي">
+            <span class="tab-ind" id="tabInd" aria-hidden="true"><i></i></span>
+            <button class="tab" data-t="home" aria-current="true" onclick="go('home')">
+              <svg class="i"><use href="#i-home"/></svg><span>الرئيسية</span></button>
+            <button class="tab" data-t="shop" aria-current="false" onclick="go('shop')">
+              <svg class="i"><use href="#i-bag"/></svg><span>المتجر</span></button>
+            <button class="tab" aria-label="تصميم العباءة" onclick="go('designer')">
+              <span class="tab-center"><svg class="i"><use href="#i-scissors"/></svg></span></button>
+            <button class="tab" data-t="cart" aria-current="false" onclick="go('cart')">
+              <span class="tab-ic"><svg class="i"><use href="#i-cart"/></svg>
+                <span class="cart-dot" id="cartDot" hidden>٠</span></span><span>السلة</span></button>
+            <button class="tab" data-t="profile" aria-current="false" onclick="go('profile')">
+              <svg class="i"><use href="#i-user"/></svg><span>حسابي</span></button>
+          </nav>
+
+          <!-- ================= OVERLAYS ================= -->
+          <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="خيارات">
+            <button class="scrim" aria-label="إغلاق" onclick="closeModal()"></button>
+            <div class="body"><div class="grab"></div><div id="modalBody"></div></div>
+          </div>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        </div><!-- /screen-wrap -->
+      </div><!-- /frame -->
+    </div><!-- /device -->
+  </section>
+
+  <footer class="credit">
+    <span class="ln"></span>
+    <span class="tx">Designed by <b>Moustafa Elsergany</b></span>
+    <span class="ln"></span>
+  </footer>
+</main>
+
+<script>
+'use strict';
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const n = v => String(v).replace(/[0-9]/g, d => AR_DIGITS[+d]);
+const kwd = v => n(v.toFixed(3).replace('.', '٫')) + ' د.ك';
+const ic = (name, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ============================================================
+   ABAYA RENDERER — parametric SVG shared by shop / designer / AR
+   ============================================================ */
+const FABRICS = {
+  crepe:  {sheen:.10, nm:'كريب ياباني'},
+  nada:   {sheen:.16, nm:'ندى كوري'},
+  silk:   {sheen:.30, nm:'حرير طبيعي'},
+  linen:  {sheen:.05, nm:'كتان صيفي'},
+  chiffon:{sheen:.22, nm:'شيفون'},
+  velvet: {sheen:.26, nm:'مخمل'}
+};
+const BODIES = {
+  straight:'M100,58 L74,66 L60,300 L140,300 L126,66 Z',
+  aline:   'M100,58 L74,66 L48,300 L152,300 L126,66 Z',
+  kimono:  'M100,58 L70,64 L58,300 L142,300 L130,64 Z',
+  bisht:   'M100,58 L68,68 L56,300 L144,300 L132,68 Z',
+  fitted:  'M100,58 L76,66 L72,150 L62,300 L138,300 L128,150 L124,66 Z',
+  farasha: 'M100,58 L72,66 L38,300 L162,300 L128,66 Z'
+};
+const SLEEVES = {
+  wide:   ['M74,66 L30,110 L26,214 L58,220 L62,120 Z','M126,66 L170,110 L174,214 L142,220 L138,120 Z'],
+  narrow: ['M74,66 L46,104 L44,206 L64,208 L66,116 Z','M126,66 L154,104 L156,206 L136,208 L134,116 Z'],
+  bell:   ['M74,66 L44,106 L20,222 L62,230 L64,120 Z','M126,66 L156,106 L180,222 L138,230 L136,120 Z'],
+  farasha:['M74,66 L20,150 L34,286 L64,240 L64,120 Z','M126,66 L180,150 L166,286 L136,240 L136,120 Z'],
+  cape:   ['M74,66 L26,128 L40,252 L66,250 L66,120 Z','M126,66 L174,128 L160,252 L134,250 L134,120 Z'],
+  puff:   ['M74,66 L38,96 L34,140 L52,152 L52,206 L66,208 L66,118 Z',
+           'M126,66 L162,96 L166,140 L148,152 L148,206 L134,208 L134,118 Z']
+};
+const BUTTON_HEX = {gold:'#C8A44D', pearl:'#EFE6D8', black:'#2A2A2A', crystal:'#CFE3EE', none:null};
+
+let uid = 0;
+function abaya(cfg){
+  const c = Object.assign({
+    color:'#141414', fabric:'crepe', cut:'straight', sleeve:'wide',
+    embroidery:null, embStyle:'edge', buttons:'gold', h:300
+  }, cfg || {});
+  const id = 'ab' + (++uid);
+  const sheen = (FABRICS[c.fabric] || FABRICS.crepe).sheen;
+  const body = BODIES[c.cut] || BODIES.straight;
+  const [sl, sr] = SLEEVES[c.sleeve] || SLEEVES.wide;
+  const btn = BUTTON_HEX[c.buttons];
+  const emb = c.embroidery;
+
+  let embM = '';
+  if (emb){
+    const st = c.embStyle;
+    if (st === 'edge' || st === 'full'){
+      embM += `<path d="${body}" fill="none" stroke="${emb}" stroke-width="1.6" opacity=".95"/>`;
+      embM += `<path d="M100,58 L100,300" stroke="${emb}" stroke-width="1.1" opacity=".55"/>`;
+    }
+    if (st === 'sleeve' || st === 'full'){
+      embM += `<path d="${sl}" fill="none" stroke="${emb}" stroke-width="1.5" opacity=".9"/>`;
+      embM += `<path d="${sr}" fill="none" stroke="${emb}" stroke-width="1.5" opacity=".9"/>`;
+    }
+    if (st === 'floral' || st === 'full'){
+      for (let i = 0; i < 7; i++){
+        const y = 110 + i * 26, x = 84 + (i % 2 ? 12 : -2);
+        embM += `<g opacity=".85" transform="translate(${x},${y}) scale(${.5 + (i % 3) * .08})">
+          <path d="M0,0 C7,-9 17,-6 15,3 C13,11 3,12 0,0Z" fill="${emb}" opacity=".55"/>
+          <circle cx="16" cy="4" r="1.6" fill="${emb}"/>
+          <path d="M0,0 C-8,-7 -17,-3 -14,5" stroke="${emb}" stroke-width="1" fill="none"/></g>`;
+      }
+    }
+    if (st === 'geo'){
+      for (let i = 0; i < 9; i++){
+        const y = 96 + i * 22;
+        embM += `<path d="M78,${y} L100,${y - 8} L122,${y}" stroke="${emb}" stroke-width="1.2" fill="none" opacity=".7"/>`;
+      }
+    }
+    if (st === 'hem'){
+      embM += `<path d="M62,272 L138,272" stroke="${emb}" stroke-width="2.4" opacity=".9"/>`;
+      embM += `<path d="M60,284 L140,284" stroke="${emb}" stroke-width="1.2" opacity=".6"/>`;
+    }
+  }
+
+  let btnM = '';
+  if (btn) for (let i = 0; i < 6; i++)
+    btnM += `<circle cx="100" cy="${100 + i * 30}" r="3.1" fill="${btn}" stroke="rgba(0,0,0,.4)" stroke-width=".4"/>`;
+
+  return `<svg viewBox="0 0 200 310" height="${c.h}" role="img" aria-label="معاينة عباءة"
+    xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${c.color}"/>
+      <stop offset="42%" stop-color="#ffffff" stop-opacity="${sheen}"/>
+      <stop offset="100%" stop-color="${c.color}"/></linearGradient>
+    <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="${c.color}"/>
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="${sheen * .7}"/>
+      <stop offset="100%" stop-color="${c.color}"/></linearGradient>
+    <filter id="${id}f"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-opacity=".45"/></filter>
+  </defs>
+  <g filter="url(#${id}f)">
+    <path d="${sl}" fill="${c.color}"/><path d="${sl}" fill="url(#${id}s)" opacity=".9"/>
+    <path d="${sr}" fill="${c.color}"/><path d="${sr}" fill="url(#${id}s)" opacity=".9"/>
+    <path d="${body}" fill="${c.color}"/><path d="${body}" fill="url(#${id}b)" opacity=".9"/>
+    <path d="M100,58 L86,64 L100,88 L114,64 Z" fill="#000" opacity=".35"/>
+    <path d="M84,60 C92,74 108,74 116,60" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.4"/>
+    ${embM}${btnM}
+    <path d="M78,296 C92,302 110,302 124,296" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>
+  </g></svg>`;
+}
+
+/* ============================================================
+   CATALOG
+   ============================================================ */
+const PRODUCTS = [
+  {id:1, nm:'العباءة الكلاسيكية', cat:'يومي', price:42, old:55, rate:'٤.٩ · ١٢٨ تقييم',
+   cfg:{color:'#141414',fabric:'crepe',cut:'straight',sleeve:'wide',buttons:'pearl'},
+   desc:'قصّة مستقيمة من الكريب الياباني الفاخر بأزرار صدف طبيعية. مبطنة جزئياً ومناسبة لطقس الكويت.'},
+  {id:2, nm:'عباءة الليلة الذهبية', cat:'سهرة', price:78, rate:'٤.٨ · ٩٤ تقييم',
+   cfg:{color:'#0F0F14',fabric:'silk',cut:'aline',sleeve:'bell',embroidery:'#C8A44D',embStyle:'full',buttons:'gold'},
+   desc:'حرير طبيعي بتطريز ذهبي يدوي كامل — لمناسبات السهرة والأعراس.'},
+  {id:3, nm:'عباءة فراشة كحلي', cat:'يومي', price:49, rate:'٤.٧ · ٦٦ تقييم',
+   cfg:{color:'#151D33',fabric:'nada',cut:'farasha',sleeve:'farasha',buttons:'none'},
+   desc:'قصّة الفراشة الواسعة من قماش الندى الكوري — راحة وحركة انسيابية.'},
+  {id:4, nm:'عباءة العمل المحتشمة', cat:'عملي', price:38, rate:'٤.٦ · ٥١ تقييم',
+   cfg:{color:'#2A2320',fabric:'crepe',cut:'fitted',sleeve:'narrow',buttons:'black'},
+   desc:'قصّة مضبوطة بأكمام ضيقة — عملية ورسمية لبيئة العمل.'},
+  {id:5, nm:'عباءة الورد المطرزة', cat:'مطرزة', price:88, rate:'٤.٩ · ٧٨ تقييم',
+   cfg:{color:'#241820',fabric:'velvet',cut:'aline',sleeve:'wide',embroidery:'#C98A7A',embStyle:'floral',buttons:'crystal'},
+   desc:'مخمل بتطريز وردي يدوي وأزرار كريستال — قطعة مميزة.'},
+  {id:6, nm:'عباءة الكتان الصيفية', cat:'صيفي', price:34, rate:'٤.٥ · ٤٢ تقييم',
+   cfg:{color:'#4A4239',fabric:'linen',cut:'straight',sleeve:'narrow',buttons:'none'},
+   desc:'كتان خفيف يتنفس — الخيار الأمثل لصيف الكويت.'},
+  {id:7, nm:'عباءة بشت رمادي', cat:'يومي', price:56, rate:'٤.٧ · ٣٨ تقييم',
+   cfg:{color:'#3A3A40',fabric:'nada',cut:'bisht',sleeve:'cape',buttons:'gold'},
+   desc:'قصّة البشت الفخمة بأكمام كاب وأزرار ذهبية.'},
+  {id:8, nm:'عباءة الزفة الفضية', cat:'سهرة', price:120, rate:'٥.٠ · ٢٩ تقييم',
+   cfg:{color:'#0D0D12',fabric:'silk',cut:'farasha',sleeve:'farasha',embroidery:'#CFD6E2',embStyle:'full',buttons:'crystal'},
+   desc:'قطعة الزفة — حرير مع تطريز فضي كامل وأزرار كريستال.'},
+  {id:9, nm:'عباءة كيمونو زيتي', cat:'عملي', price:46, rate:'٤.٦ · ٣٣ تقييم',
+   cfg:{color:'#28322A',fabric:'crepe',cut:'kimono',sleeve:'puff',embroidery:'#8A9C86',embStyle:'hem',buttons:'black'},
+   desc:'قصّة كيمونو بأكمام منفوخة وتطريز على الذيل.'},
+  {id:10, nm:'عباءة الشيفون البيج', cat:'صيفي', price:44, rate:'٤.٥ · ٤٧ تقييم',
+   cfg:{color:'#6B6156',fabric:'chiffon',cut:'aline',sleeve:'bell',buttons:'pearl'},
+   desc:'شيفون بطبقتين — خفيفة وأنيقة.'},
+  {id:11, nm:'عباءة الهندسة الذهبية', cat:'مطرزة', price:95, rate:'٤.٨ · ٦١ تقييم',
+   cfg:{color:'#14100E',fabric:'velvet',cut:'straight',sleeve:'wide',embroidery:'#C8A44D',embStyle:'geo',buttons:'gold'},
+   desc:'نقش هندسي ذهبي مستوحى من العمارة الإسلامية.'},
+  {id:12, nm:'عباءة العنابي الملكية', cat:'سهرة', price:82, rate:'٤.٩ · ٥٥ تقييم',
+   cfg:{color:'#3B1520',fabric:'velvet',cut:'aline',sleeve:'cape',embroidery:'#E0C07A',embStyle:'edge',buttons:'gold'},
+   desc:'مخمل عنابي بحواف مطرّزة ذهبية.'}
+];
+
+const CATS = [
+  {nm:'الكل',   icon:'grid'},
+  {nm:'يومي',   icon:'shirt'},
+  {nm:'سهرة',   icon:'sparkle'},
+  {nm:'عملي',   icon:'briefcase'},
+  {nm:'مطرزة',  icon:'flower'},
+  {nm:'صيفي',   icon:'sun'}
+];
+const SWATCH = [
+  {c:'#141414', nm:'أسود فحمي'}, {c:'#151D33', nm:'كحلي'},   {c:'#3B1520', nm:'عنابي'},
+  {c:'#28322A', nm:'زيتي'},      {c:'#4A4239', nm:'بني رملي'},{c:'#3A3A40', nm:'رمادي دخاني'}
+];
+const PAY_METHODS = [
+  {id:'knet',  nm:'كي نت — KNET',      icon:'knet'},
+  {id:'apple', nm:'Apple Pay',          icon:'apple'},
+  {id:'card',  nm:'بطاقة ائتمان',       icon:'card'},
+  {id:'cod',   nm:'الدفع عند الاستلام', icon:'cash'}
+];
+const PROFILE_MENU = [
+  {icon:'package', nm:'طلباتي',            act:()=>toast('طلباتي','i-package')},
+  {icon:'ruler',   nm:'قياساتي المحفوظة',  act:()=>go('sizing')},
+  {icon:'scissors',nm:'تصاميمي الخاصة',    act:()=>toast('تصاميمي','i-scissors')},
+  {icon:'heart',   nm:'المفضلة',           act:()=>toast('المفضلة','i-heart')},
+  {icon:'pin',     nm:'عناويني',           act:()=>toast('العناوين','i-pin')},
+  {icon:'house',   nm:'حجوزات القياس',   act:()=>toast('حجوزاتي','i-house')},
+  {icon:'chat',    nm:'خدمة العملاء',      act:()=>toast('الدعم على واتساب','i-chat')},
+  {icon:'globe',   nm:'اللغة — العربية',   act:()=>toast('العربية / English','i-globe')}
+];
+const RAIL = [
+  {id:'home',     nm:'الرئيسية',            icon:'home'},
+  {id:'shop',     nm:'المتجر',              icon:'bag'},
+  {id:'product',  nm:'المنتج',         icon:'shirt'},
+  {id:'designer', nm:'التصميم',        icon:'scissors'},
+  {id:'sizing',   nm:'القياسات',   icon:'ruler'},
+  {id:'ar',       nm:'الكاميرا',   icon:'camera'},
+  {id:'cart',     nm:'السلة',               icon:'cart'},
+  {id:'checkout', nm:'الدفع',               icon:'card'},
+  {id:'done',     nm:'التأكيد',         icon:'check'},
+  {id:'profile',  nm:'حسابي',               icon:'user'}
+];
+
+/* ============================================================
+   STATE + ROUTER
+   ============================================================ */
+const S = {
+  screen:'splash', hist:[], cat:'الكل', cart:[],
+  current:PRODUCTS[0], curColor:PRODUCTS[0].cfg.color, curSize:'M',
+  design:{color:'#141414',fabric:'crepe',cut:'straight',sleeve:'wide',
+          embroidery:null,embStyle:'edge',buttons:'gold'},
+  step:0, spinDeg:0, sizeMode:'self', pay:'knet', arLook:0
+};
+
+function go(id, noHist){
+  if (id !== S.screen) routeStart();
+  const cur = document.querySelector('.screen.active');
+  if (cur && !noHist && S.screen !== id) S.hist.push(S.screen);
+  if (cur) cur.classList.remove('active');
+  const el = $('s-' + id);
+  if (!el) return;
+  el.classList.add('active');
+  el.scrollTop = 0;
+  S.screen = id;
+
+  $('tabbar').style.display = el.classList.contains('no-tabs') ? 'none' : 'flex';
+  document.querySelectorAll('.tab[data-t]').forEach(t =>
+    t.setAttribute('aria-current', String(t.dataset.t === id)));
+  document.querySelectorAll('.nav-link').forEach(r =>
+    r.setAttribute('aria-current', String(r.dataset.s === id)));
+  syncIndicators(id);
+
+  if (id !== 'ar') stopAR();
+  if (id === 'cart' || id === 'checkout') renderCart();
+  if (id === 'designer') renderDesigner();
+  if (id === 'product') drawPd();
+  /* screens that paint their own skeletons close the bar themselves */
+  if (!['home','shop'].includes(id)) setTimeout(routeDone, 260);
+  if (id === 'home') restartHero();
+}
+function back(){ go(S.hist.pop() || 'home', true); }
+
+/* ============================================================
+   RENDER — cards / home / shop
+   ============================================================ */
+/* Cells stretch to the tallest in the row and the card is a flex column, so
+   the price row sits on a common baseline no matter how long the name wraps. */
+function cardHTML(p){
+  const off = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
+  return `<article class="prod-cell">
+    <button class="prod" onclick="openProduct(${p.id})" aria-label="${esc(p.nm)}">
+      <span class="img">
+        ${p.old ? `<span class="tag">خصم ٪${n(off)}</span>` : ''}
+        ${abaya(Object.assign({}, p.cfg, {h:174}))}
+      </span>
+      <span class="info">
+        <span class="nm">${esc(p.nm)}</span>
+        <span class="meta">${p.cat} · ${FABRICS[p.cfg.fabric].nm}</span>
+        <span class="prow"><span class="price">${kwd(p.price)}</span>${
+          p.old ? `<span class="old">${kwd(p.old)}</span>` : ''}</span>
+      </span>
+    </button>
+    <button class="fav" aria-label="إضافة ${esc(p.nm)} للمفضلة" aria-pressed="false"
+            onclick="toggleFav(this)">${ic('heart')}</button>
+  </article>`;
+}
+function grid(list){ return list.map(cardHTML).join(''); }
+
+/* ============================================================
+   HERO CAROUSEL
+   RTL: slide 0 sits at the right edge, so advancing moves the track
+   in the POSITIVE x direction. Autoplay pauses on pointer, on drag,
+   when the home screen is not visible, and under reduced-motion.
+   ============================================================ */
+const HERO = [
+  {cls:'s1', kicker:'Collection 2026', h:'أناقة<br>لا تُقلَّد', p:'تفصيل يدوي خلال ٥ أيام',
+   cta:'تصميم العباءة', icon:'scissors', act:"go('designer')",
+   art:{color:'#1A1418',fabric:'silk',cut:'farasha',sleeve:'farasha',
+        embroidery:'#C8A44D',embStyle:'full',buttons:'gold'}},
+  {cls:'s2', kicker:'Home Service', h:'الخيّاط<br>إلى بيتك', p:'قياس مجاني في كل الكويت',
+   cta:'حجز زيارة', icon:'ruler', act:"go('sizing')",
+   art:{color:'#232A24',fabric:'nada',cut:'bisht',sleeve:'cape',buttons:'pearl'}},
+  {cls:'s3', kicker:'Virtual Try-On', h:'جرّبها<br>قبل الشراء', p:'معاينة مباشرة عبر الكاميرا',
+   cta:'فتح الكاميرا', icon:'camera', act:"go('ar')",
+   art:{color:'#2E1E22',fabric:'velvet',cut:'aline',sleeve:'bell',
+        embroidery:'#E0C07A',embStyle:'edge',buttons:'gold'}}
+];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let heroIdx = 0, heroTimer = null, heroPaused = false;
+
+function renderHero(){
+  $('heroTrack').innerHTML = HERO.map(s => `
+    <div class="hero-slide ${s.cls}" role="group" aria-roledescription="slide">
+      <div class="txt">
+        <div class="kicker">${s.kicker}</div>
+        <h2>${s.h}</h2>
+        <p>${s.p}</p>
+        <button class="cta" onclick="${s.act}">${ic(s.icon)}${s.cta}</button>
+      </div>
+      <div class="art" aria-hidden="true">${abaya(Object.assign({}, s.art, {h:212}))}</div>
+    </div>`).join('');
+  $('heroDots').innerHTML = HERO.map((_, i) =>
+    `<button role="tab" aria-selected="${i === 0}" aria-label="شريحة ${n(i + 1)}"
+             onclick="goHero(${i}, true)"></button>`).join('');
+  syncHero();
+}
+function syncHero(){
+  $('heroTrack').style.transform = `translateX(${heroIdx * 100}%)`;
+  document.querySelectorAll('#heroDots button').forEach((d, i) =>
+    d.setAttribute('aria-selected', String(i === heroIdx)));
+}
+function goHero(i, userDriven){
+  heroIdx = (i + HERO.length) % HERO.length;
+  syncHero();
+  if (userDriven) restartHero();
+}
+function restartHero(){
+  clearInterval(heroTimer);
+  if (REDUCED) return;
+  heroTimer = setInterval(() => {
+    if (!heroPaused && S.screen === 'home') goHero(heroIdx + 1);
+  }, 5200);
+}
+function initHero(){
+  const hero = $('hero'), track = $('heroTrack');
+  hero.addEventListener('pointerenter', () => heroPaused = true);
+  hero.addEventListener('pointerleave', () => heroPaused = false);
+
+  let startX = 0, dx = 0, dragging = false;
+  hero.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    dragging = true; startX = e.clientX; dx = 0;
+    track.classList.add('dragging');
+    hero.setPointerCapture(e.pointerId);
+  });
+  hero.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    dx = e.clientX - startX;
+    track.style.transform = `translateX(calc(${heroIdx * 100}% + ${dx}px))`;
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    track.classList.remove('dragging');
+    /* RTL: dragging right (+dx) reveals the previous slide */
+    if (Math.abs(dx) > 45) goHero(heroIdx + (dx > 0 ? -1 : 1), true);
+    else syncHero();
+  };
+  hero.addEventListener('pointerup', end);
+  hero.addEventListener('pointercancel', end);
+  restartHero();
+}
+
+/* ---- loading ---------------------------------------------------------- */
+function skCards(count){
+  return Array.from({length:count}, () => `
+    <div class="sk-card">
+      <span class="sk sk-img"></span><span class="sk sk-l1"></span>
+      <span class="sk sk-l2"></span><span class="sk sk-l3"></span>
+    </div>`).join('');
+}
+function skRows(count){
+  return Array.from({length:count}, () => `
+    <div class="sk-row"><span class="sk sk-th"></span>
+      <span class="sk-b"><span class="sk" style="height:12px;width:62%"></span>
+        <span class="sk" style="height:9px;width:44%"></span>
+        <span class="sk" style="height:30px;width:96px;border-radius:11px;margin-top:auto"></span>
+      </span></div>`).join('');
+}
+let routeHideT;
+function routeStart(){
+  const b = $('routebar'); if (!b) return;
+  clearTimeout(routeHideT);
+  b.className = 'routebar'; b.style.width = '0';
+  void b.offsetWidth;                       /* restart the transition */
+  b.classList.add('run');
+}
+function routeDone(){
+  const b = $('routebar'); if (!b) return;
+  b.classList.remove('run'); b.classList.add('done');
+  routeHideT = setTimeout(() => { b.className = 'routebar'; b.style.width = '0'; }, 460);
+}
+/* paint a skeleton of the right shape, then swap in real markup a beat later */
+function loadInto(el, skeleton, build, delay){
+  if (!el) return;
+  el.innerHTML = skeleton;
+  clearTimeout(el._lt);
+  el._lt = setTimeout(() => { el.innerHTML = build(); routeDone(); }, delay);
+}
+
+function renderHome(){
+  loadInto($('homeGrid'),  skCards(4), () => grid(PRODUCTS.slice(0, 4)), 620);
+  loadInto($('homeGrid2'), skCards(4), () => grid(PRODUCTS.slice(4, 8)), 780);
+  renderCatRow();
+  $('profileMenu').innerHTML = PROFILE_MENU.map((m, i) =>
+    `<button class="mrow" onclick="PROFILE_MENU[${i}].act()">
+       <span class="mi">${ic(m.icon)}</span><span>${m.nm}</span>
+       <span class="ma">${ic('chev-l')}</span></button>`).join('');
+  $('payList').innerHTML = PAY_METHODS.map(p =>
+    `<button class="pay" data-p="${p.id}" aria-pressed="${p.id === S.pay}" onclick="pickPay('${p.id}')">
+       <span class="pi">${ic(p.icon)}</span><span>${p.nm}</span><span class="rd"></span></button>`).join('');
+  $('navLinks').insertAdjacentHTML('afterbegin', RAIL.map(r =>
+    `<button class="nav-link" data-s="${r.id}" aria-current="${r.id === S.screen}"
+             title="${r.nm}" aria-label="${r.nm}"
+             onclick="railGo('${r.id}')">${ic(r.icon)}<span>${r.nm}</span></button>`).join(''));
+}
+function railGo(id){
+  if (id === 'product') { openProduct(S.current.id); return; }
+  go(id);
+}
+
+/* Both indicators travel by transform. The tab bar is RTL, so tab index i
+   sits at physical column (TAB_COUNT-1-i) from the left. */
+const TAB_ORDER = ['home','shop','designer','cart','profile'];
+function syncIndicators(id){
+  const ti = $('tabInd');
+  if (ti){
+    const idx = TAB_ORDER.indexOf(id);
+    /* the raised centre action already reads as selected */
+    ti.style.opacity = (idx === -1 || id === 'designer') ? '0' : '1';
+    /* the pill is anchored inset-inline-start, i.e. the RIGHT edge in RTL,
+       so later tabs travel in the negative x direction */
+    if (idx !== -1) ti.style.transform = `translateX(${-idx * 100}%)`;
+  }
+  const ni = $('navInd'), link = document.querySelector(`.nav-link[data-s="${id}"]`);
+  if (!ni) return;
+  if (!link){ ni.style.opacity = '0'; return; }
+  const wrap = $('navLinks');
+  ni.style.opacity = '1';
+  ni.style.width = link.offsetWidth + 'px';
+  /* offsetLeft is physical; the indicator is anchored inset-inline-start (right
+     edge in RTL), so measure from the wrapper's right edge and travel negative. */
+  const fromStart = wrap.clientWidth - link.offsetLeft - link.offsetWidth;
+  ni.style.transform = `translateX(${-fromStart}px)`;
+  link.scrollIntoView({block:'nearest', inline:'center', behavior:'smooth'});
+}
+function renderShop(){
+  $('catPills').innerHTML = CATS.map(c =>
+    `<button class="pill" aria-pressed="${c.nm === S.cat}" onclick="shopCat('${c.nm}')">${c.nm}</button>`).join('');
+  const list = S.cat === 'الكل' ? PRODUCTS : PRODUCTS.filter(p => p.cat === S.cat);
+  $('shopCount').textContent = n(list.length) + ' منتج';
+  loadInto($('shopGrid'), skCards(Math.min(6, Math.max(2, list.length))),
+           () => grid(list), 560);
+}
+/* The rail overflows on a phone, so the tailoring action leads — it is the
+   store's differentiator and must never be the item that scrolls out of view. */
+function renderCatRow(){
+  $('catRow').innerHTML =
+    `<button class="cat cat-cta" onclick="go('designer')">
+       <span class="ring">${ic('scissors')}</span><span>تفصيل</span></button>` +
+    CATS.slice(1).map(c =>
+    `<button class="cat" aria-pressed="${c.nm === S.cat}" onclick="shopCat('${c.nm}')">
+       <span class="ring">${ic(c.icon)}</span><span>${c.nm}</span></button>`).join('');
+}
+function shopCat(c){ S.cat = c; renderCatRow(); renderShop(); go('shop'); }
+function toggleFav(btn){
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.setAttribute('aria-pressed', String(on));
+  toast(on ? 'أُضيفت للمفضلة' : 'أُزيلت من المفضلة', 'i-heart');
+}
+
+/* ============================================================
+   PRODUCT
+   ============================================================ */
+function openProduct(id){
+  const p = PRODUCTS.find(x => x.id === id) || PRODUCTS[0];
+  S.current = p; S.curColor = p.cfg.color; S.curSize = 'M';
+  $('pdName').textContent = p.nm;
+  $('pdPrice').textContent = n(p.price.toFixed(3).replace('.', '٫'));
+  $('pdDesc').textContent = p.desc;
+  $('pdRate').textContent = p.rate;
+  $('pdColorName').textContent = SWATCH.find(s => s.c.toLowerCase() === p.cfg.color.toLowerCase())?.nm || 'مخصص';
+  $('pdSwatches').innerHTML = SWATCH.map(s =>
+    `<button class="sw" style="background:${s.c}" aria-label="${s.nm}"
+      aria-pressed="${s.c.toLowerCase() === S.curColor.toLowerCase()}"
+      onclick="setPdColor('${s.c}','${s.nm}')"></button>`).join('');
+  $('pdSizes').innerHTML = ['XS','S','M','L','XL','مخصص'].map(z =>
+    `<button class="sz" aria-pressed="${z === S.curSize}" onclick="setPdSize('${z}')">${z}</button>`).join('');
+  drawPd();
+  go('product');
+}
+function drawPd(){
+  $('pdImg').innerHTML = abaya(Object.assign({}, S.current.cfg, {color:S.curColor, h:342}));
+}
+function setPdColor(c, nm){
+  S.curColor = c;
+  $('pdColorName').textContent = nm;
+  document.querySelectorAll('#pdSwatches .sw').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-label') === nm)));
+  drawPd();
+}
+function setPdSize(z){
+  S.curSize = z;
+  document.querySelectorAll('#pdSizes .sz').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.textContent === z)));
+  if (z === 'مخصص'){ toast('يلزم إدخال القياسات', 'i-ruler'); setTimeout(() => go('sizing'), 750); }
+}
+
+/* ============================================================
+   DESIGNER
+   ============================================================ */
+const PRICE = {
+  base:32,
+  fabric:{crepe:0, nada:6, silk:22, linen:-6, chiffon:4, velvet:18},
+  cut:{straight:0, aline:4, kimono:5, bisht:9, fitted:6, farasha:8},
+  sleeve:{wide:0, narrow:0, bell:4, farasha:7, cape:8, puff:5},
+  emb:{none:0, edge:8, sleeve:12, hem:10, geo:20, floral:26, full:38},
+  buttons:{none:0, black:2, pearl:3, gold:6, crystal:9}
+};
+const STEPS = [
+  {t:'اختيار القماش', h:'القماش يحدد الوقار والانسدال والسعر.', k:'fabric', type:'opt', items:[
+    {v:'crepe',  icon:'grid',      nm:'كريب ياباني', p:'الأكثر طلباً'},
+    {v:'nada',   icon:'shirt',     nm:'ندى كوري',    p:'+٦ د.ك'},
+    {v:'silk',   icon:'sparkle',   nm:'حرير طبيعي',  p:'+٢٢ د.ك'},
+    {v:'linen',  icon:'sun',       nm:'كتان صيفي',   p:'−٦ د.ك'},
+    {v:'chiffon',icon:'flower',    nm:'شيفون',       p:'+٤ د.ك'},
+    {v:'velvet', icon:'moon',      nm:'مخمل',        p:'+١٨ د.ك'}
+  ]},
+  {t:'اختيار اللون', h:'كل الألوان متوفرة بنفس السعر.', k:'color', type:'color', items:[
+    '#141414','#151D33','#3B1520','#28322A','#4A4239','#3A3A40',
+    '#1F1A2E','#2D2118','#0F2B2B','#40202E','#232323','#5B5148'
+  ]},
+  {t:'اختيار القصّة', h:'القصّة تحدد شكل الانسدال من الكتف للأسفل.', k:'cut', type:'opt', items:[
+    {v:'straight',icon:'shirt',    nm:'مستقيمة', p:'كلاسيك'},
+    {v:'aline',   icon:'maximize', nm:'كلوش A',  p:'+٤ د.ك'},
+    {v:'kimono',  icon:'note',     nm:'كيمونو',  p:'+٥ د.ك'},
+    {v:'bisht',   icon:'briefcase',nm:'بشت',     p:'+٩ د.ك'},
+    {v:'fitted',  icon:'ruler',    nm:'مضبوطة',  p:'+٦ د.ك'},
+    {v:'farasha', icon:'flower',   nm:'فراشة',   p:'+٨ د.ك'}
+  ]},
+  {t:'اختيار الأكمام', h:'الأكمام أكثر تفصيل يلاحظه الناس.', k:'sleeve', type:'opt', items:[
+    {v:'wide',    icon:'maximize', nm:'واسع',   p:'أساسي'},
+    {v:'narrow',  icon:'minus',    nm:'ضيق',    p:'أساسي'},
+    {v:'bell',    icon:'chat',     nm:'جرس',    p:'+٤ د.ك'},
+    {v:'farasha', icon:'flower',   nm:'فراشة',  p:'+٧ د.ك'},
+    {v:'cape',    icon:'shield',   nm:'كاب',    p:'+٨ د.ك'},
+    {v:'puff',    icon:'sparkle',  nm:'منفوخ',  p:'+٥ د.ك'}
+  ]},
+  {t:'التطريز', h:'تطريز يدوي بخيوط مستوردة — يضاف يومان للتنفيذ.', k:'embStyle', type:'emb', items:[
+    {v:'none',   icon:'x',       nm:'بدون',  p:'٠ د.ك'},
+    {v:'edge',   icon:'maximize',nm:'حواف',  p:'+٨ د.ك'},
+    {v:'sleeve', icon:'shirt',   nm:'أكمام', p:'+١٢ د.ك'},
+    {v:'hem',    icon:'minus',   nm:'ذيل',   p:'+١٠ د.ك'},
+    {v:'geo',    icon:'grid',    nm:'هندسي', p:'+٢٠ د.ك'},
+    {v:'floral', icon:'flower',  nm:'ورود',  p:'+٢٦ د.ك'},
+    {v:'full',   icon:'sparkle', nm:'كامل',  p:'+٣٨ د.ك'}
+  ]},
+  {t:'الأزرار واللمسة الأخيرة', h:'آخر خطوة قبل حفظ التصميم.', k:'buttons', type:'opt', items:[
+    {v:'none',   icon:'x',       nm:'بدون',      p:'٠ د.ك'},
+    {v:'black',  icon:'moon',    nm:'أسود مطفي', p:'+٢ د.ك'},
+    {v:'pearl',  icon:'star',    nm:'صدف',       p:'+٣ د.ك'},
+    {v:'gold',   icon:'sparkle', nm:'ذهبي',      p:'+٦ د.ك'},
+    {v:'crystal',icon:'shield',  nm:'كريستال',   p:'+٩ د.ك'}
+  ]}
+];
+const EMB_COLORS = ['#C8A44D','#CFD6E2','#C98A7A','#E0C07A','#8A9C86','#FFFFFF'];
+const LABEL = {
+  fabric:{crepe:'كريب ياباني',silk:'حرير',linen:'كتان',nada:'ندى كوري',chiffon:'شيفون',velvet:'مخمل'},
+  cut:{straight:'مستقيمة',aline:'كلوش',kimono:'كيمونو',bisht:'بشت',fitted:'مضبوطة',farasha:'فراشة'},
+  sleeve:{wide:'واسع',narrow:'ضيق',bell:'جرس',farasha:'فراشة',cape:'كاب',puff:'منفوخ'},
+  embStyle:{none:'بدون',edge:'حواف',sleeve:'أكمام',hem:'ذيل',geo:'هندسي',floral:'ورود',full:'كامل'},
+  buttons:{none:'بدون',black:'أسود',pearl:'صدف',gold:'ذهبي',crystal:'كريستال'}
+};
+
+function designPrice(){
+  const d = S.design;
+  return PRICE.base + PRICE.fabric[d.fabric] + PRICE.cut[d.cut] + PRICE.sleeve[d.sleeve]
+       + PRICE.emb[d.embroidery ? d.embStyle : 'none'] + PRICE.buttons[d.buttons];
+}
+function renderDesigner(){
+  const st = STEPS[S.step], d = S.design;
+  $('dzImg').innerHTML =
+    `<div style="transform:rotateY(${S.spinDeg}deg);transition:transform var(--dur-slow) var(--ease)">
+       ${abaya(Object.assign({}, d, {h:292}))}</div>`;
+  $('dzPrice').textContent = n(designPrice().toFixed(3).replace('.', '٫'));
+  $('dzTitle').textContent = st.t;
+  $('dzHint').textContent = st.h;
+  $('dzStepN').textContent = n(S.step + 1) + ' / ' + n(STEPS.length);
+  $('dzSteps').innerHTML = STEPS.map((_, i) => `<i class="${i <= S.step ? 'on' : ''}"></i>`).join('');
+  $('dzNext').innerHTML = S.step === STEPS.length - 1
+    ? `${ic('check')}حفظ وإضافة للسلة` : 'التالي';
+
+  let html = '';
+  if (st.type === 'color'){
+    html = `<div class="color-grid" role="group" aria-label="اختيار اللون">${st.items.map(c =>
+      `<button class="cdot" style="background:${c}" aria-label="لون ${c}"
+        aria-pressed="${d.color === c}" onclick="setD('color','${c}')"></button>`).join('')}</div>`;
+  } else if (st.type === 'emb'){
+    const activeEmb = d.embroidery ? d.embStyle : 'none';
+    html = `<div class="opt-grid" role="group" aria-label="${st.t}">${st.items.map(o =>
+      `<button class="opt" aria-pressed="${activeEmb === o.v}" onclick="setEmb('${o.v}')">
+        ${ic(o.icon)}<span class="t">${o.nm}</span><span class="p">${o.p}</span></button>`).join('')}</div>`;
+    if (d.embroidery) html += `<div class="pad" style="margin-top:18px">
+      <div style="font-size:12.5px;font-weight:700;margin-bottom:10px">لون خيط التطريز</div>
+      <div style="display:flex;gap:11px" role="group" aria-label="لون الخيط">${EMB_COLORS.map(c =>
+        `<button class="cdot" style="background:${c};width:44px;height:44px;flex:0 0 44px"
+          aria-label="خيط ${c}" aria-pressed="${d.embroidery === c}"
+          onclick="setD('embroidery','${c}')"></button>`).join('')}</div></div>`;
+  } else {
+    html = `<div class="opt-grid" role="group" aria-label="${st.t}">${st.items.map(o =>
+      `<button class="opt" aria-pressed="${d[st.k] === o.v}" onclick="setD('${st.k}','${o.v}')">
+        ${ic(o.icon)}<span class="t">${o.nm}</span><span class="p">${o.p}</span></button>`).join('')}</div>`;
+  }
+  $('dzBody').innerHTML = html;
+
+  $('dzSummary').innerHTML =
+    `القماش: <b style="color:var(--text)">${LABEL.fabric[d.fabric]}</b><br>
+     القصّة: <b style="color:var(--text)">${LABEL.cut[d.cut]}</b> ·
+     الأكمام: <b style="color:var(--text)">${LABEL.sleeve[d.sleeve]}</b><br>
+     التطريز: <b style="color:var(--text)">${d.embroidery ? LABEL.embStyle[d.embStyle] : 'بدون'}</b> ·
+     الأزرار: <b style="color:var(--text)">${LABEL.buttons[d.buttons]}</b><br>
+     مدة التنفيذ: <b style="color:var(--gold-deep)">${n(d.embroidery ? 7 : 5)} أيام</b>`;
+}
+function setD(k, v){ S.design[k] = v; renderDesigner(); }
+function setEmb(v){
+  if (v === 'none') S.design.embroidery = null;
+  else { S.design.embStyle = v; if (!S.design.embroidery) S.design.embroidery = '#C8A44D'; }
+  renderDesigner();
+}
+function dzNext(){
+  if (S.step < STEPS.length - 1){
+    S.step++; renderDesigner(); $('s-designer').scrollTop = 328;
+  } else {
+    addToCart({nm:'عباءة بتصميمك الخاص', price:designPrice(),
+               cfg:Object.assign({}, S.design), size:S.curSize, custom:true});
+    toast('حُفظ التصميم وأُضيف للسلة', 'i-check');
+    setTimeout(() => go('cart'), 800);
+  }
+}
+function dzPrev(){ if (S.step > 0){ S.step--; renderDesigner(); } else go('home'); }
+function spin(){ S.spinDeg += 180; renderDesigner(); }
+
+/* ============================================================
+   SIZING
+   ============================================================ */
+function pickSize(m){
+  S.sizeMode = m;
+  ['self','visit','std'].forEach(k => {
+    $('ch-' + k).setAttribute('aria-pressed', String(k === m));
+    $('sz-' + k).style.display = k === m ? 'block' : 'none';
+  });
+}
+function pickSlot(btn){
+  btn.parentElement.querySelectorAll('.slot').forEach(s => s.setAttribute('aria-pressed', 'false'));
+  btn.setAttribute('aria-pressed', 'true');
+}
+function saveSize(){ toast('تم حفظ القياسات', 'i-check'); setTimeout(back, 850); }
+function bookVisit(){
+  modal(`<div style="text-align:center;padding:14px 0 6px">
+    <div class="ok" style="width:74px;height:74px;margin:0 auto 18px;border-radius:26px;
+         background:var(--gold-wash);border:1px solid var(--hairline-gold);color:var(--gold-deep);
+         display:grid;place-items:center">${ic('house','i-xl')}</div>
+    <h3 style="font-size:18px;font-weight:800;margin-bottom:10px">تم حجز الزيارة</h3>
+    <p class="muted" style="margin-bottom:20px">موعد الزيارة يوم
+      <b style="color:var(--gold-deep)">الثلاثاء ١٢:٠٠ م</b><br>السالمية، ق٤ ش١٢ منزل ٢٥</p>
+    <div class="card" style="text-align:start;margin-bottom:18px">
+      <div class="sumrow"><span>رقم الحجز</span><b style="color:var(--gold-deep)">#V-٣٠٩</b></div>
+      <div class="sumrow"><span>التكلفة</span><b style="color:var(--success)">مجاني</b></div>
+      <div class="sumrow"><span>المدة المتوقعة</span><b>٢٠ دقيقة</b></div>
+    </div>
+    <button class="btn btn-gold" onclick="closeModal()">تمام</button></div>`);
+}
+function renderSizing(){
+  const rows = [['XS','٨٠','٦٤','١٣٥'],['S','٨٨','٧٢','١٤٠'],['M','٩٦','٨٠','١٤٥'],
+                ['L','١٠٤','٨٨','١٥٠'],['XL','١١٢','٩٦','١٥٥'],['2XL','١٢٠','١٠٤','١٦٠']];
+  $('szTable').innerHTML = rows.map((r, i) =>
+    `<button class="tbl-r" aria-pressed="${i === 2}" onclick="pickSizeRow(this,'${r[0]}')">
+       <span>${r[0]}</span><span>${r[1]}</span><span>${r[2]}</span><span>${r[3]}</span></button>`).join('');
+  $('visitDays').innerHTML = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','السبت']
+    .map((d, i) => `<button class="slot" aria-pressed="${i === 2}" onclick="pickSlot(this)">${d}</button>`).join('');
+  $('visitTimes').innerHTML = [
+    ['١٠:٠٠ ص',0],['١٢:٠٠ م',1],['٢:٠٠ م','off'],['٤:٠٠ م',0],['٦:٠٠ م',0],['٨:٠٠ م',0]
+  ].map(([t, st]) => st === 'off'
+    ? `<button class="slot" disabled aria-label="${t} — محجوز">${t}</button>`
+    : `<button class="slot" aria-pressed="${st === 1}" onclick="pickSlot(this)">${t}</button>`).join('');
+}
+function pickSizeRow(btn, label){
+  btn.parentElement.querySelectorAll('.tbl-r').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  btn.setAttribute('aria-pressed', 'true');
+  S.curSize = label;
+  toast('تم اختيار مقاس ' + label, 'i-ruler');
+}
+
+/* ============================================================
+   AR TRY-ON
+   ============================================================ */
+let stream = null, facing = 'user';
+const AR_LOOKS = [
+  {nm:'كلاسيك أسود', cfg:{color:'#141414',fabric:'crepe',cut:'straight',sleeve:'wide',buttons:'pearl'}},
+  {nm:'ذهبي سهرة',   cfg:{color:'#0F0F14',fabric:'silk',cut:'aline',sleeve:'bell',embroidery:'#C8A44D',embStyle:'full',buttons:'gold'}},
+  {nm:'فراشة كحلي',  cfg:{color:'#151D33',fabric:'nada',cut:'farasha',sleeve:'farasha',buttons:'none'}},
+  {nm:'عنابي ملكي',  cfg:{color:'#3B1520',fabric:'velvet',cut:'aline',sleeve:'cape',embroidery:'#E0C07A',embStyle:'edge',buttons:'gold'}},
+  {nm:'زيتي كيمونو', cfg:{color:'#28322A',fabric:'crepe',cut:'kimono',sleeve:'puff',embroidery:'#8A9C86',embStyle:'hem',buttons:'black'}},
+  {nm:'تصميمك',      cfg:null}
+];
+function renderARLooks(){
+  $('arLooks').innerHTML = AR_LOOKS.map((l, i) =>
+    `<button class="ar-thumb" aria-label="${l.nm}" aria-pressed="${i === S.arLook}"
+      onclick="setLook(${i})">${abaya(Object.assign({}, l.cfg || S.design, {h:58}))}</button>`).join('');
+}
+function setLook(i){ S.arLook = i; renderARLooks(); applyAR(); }
+
+function arReady(msg){
+  $('arScan').classList.remove('on');
+  $('arOverlay').style.opacity = '1';
+  $('arStatus').textContent = msg;
+  applyAR();
+}
+async function startAR(){
+  const st = $('arStatus');
+  if (!navigator.mediaDevices?.getUserMedia){
+    st.textContent = 'الكاميرا غير مدعومة';
+    toast('المتصفح لا يدعم الكاميرا — يمكن رفع صورة', 'i-info');
+    return;
+  }
+  try {
+    st.textContent = 'جارٍ التشغيل…';
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:facing, width:{ideal:1280}}, audio:false});
+    const v = $('arVideo');
+    v.srcObject = stream;
+    $('arPhoto').style.display = 'none';
+    $('arFallback').style.display = 'none';
+    $('arBottom').hidden = false;
+    $('arScan').classList.add('on');
+    st.textContent = 'الوقوف على بعد خطوتين';
+    renderARLooks();
+    setTimeout(() => arReady('تم تحديد القوام'), 2200);
+  } catch(err){
+    st.textContent = 'الكاميرا غير متاحة';
+    toast('تعذّر فتح الكاميرا — يمكن رفع صورة', 'i-info');
+  }
+}
+function usePhoto(ev){
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  const img = $('arPhoto');
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(f);
+  img.style.display = 'block';
+  $('arFallback').style.display = 'none';
+  $('arBottom').hidden = false;
+  $('arScan').classList.add('on');
+  $('arStatus').textContent = 'جارٍ التحليل…';
+  renderARLooks();
+  setTimeout(() => arReady('تم تحديد القوام'), 1800);
+}
+function applyAR(){
+  const sc  = +$('arSize').value;
+  const pos = +$('arPos').value;
+  $('arSizeV').textContent = n(sc) + '٪';
+  $('arPosV').textContent  = n(pos);
+  const cfg = AR_LOOKS[S.arLook].cfg || S.design;
+  const ov = $('arOverlay');
+  ov.innerHTML = `<div style="opacity:.93;filter:drop-shadow(0 14px 26px rgba(0,0,0,.55))">
+    ${abaya(Object.assign({}, cfg, {h:520}))}</div>`;
+  ov.style.transform = `translate(-50%,-50%) translateY(${pos}px) scale(${sc / 100})`;
+}
+function flipCam(){
+  facing = facing === 'user' ? 'environment' : 'user';
+  $('arVideo').style.transform = facing === 'user' ? 'scaleX(-1)' : 'none';
+  if (stream){ stopAR(); startAR(); } else toast('الكاميرا غير مشغّلة', 'i-camera');
+}
+function stopAR(){
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+function snap(){
+  toast('حُفظت الصورة في الاستوديو', 'i-camera');
+  const ov = $('arOverlay');
+  ov.style.filter = 'brightness(2.6)';
+  setTimeout(() => { ov.style.filter = ''; }, 130);
+}
+
+/* ============================================================
+   CART / CHECKOUT
+   ============================================================ */
+function cartCount(){ return S.cart.reduce((a, b) => a + b.qty, 0); }
+function syncCartDot(){
+  const dot = $('cartDot'), t = cartCount();
+  dot.hidden = t === 0;
+  dot.textContent = n(t);
+}
+function addToCart(item){
+  S.cart.push(Object.assign({qty:1}, item));
+  syncCartDot();
+}
+function addCurrentToCart(){
+  const p = S.current;
+  addToCart({nm:p.nm, price:p.price, cfg:Object.assign({}, p.cfg, {color:S.curColor}), size:S.curSize});
+  toast('أُضيفت للسلة', 'i-bag');
+}
+function renderCart(){
+  const list = $('cartList'), sum = $('cartSummary');
+  if (!S.cart.length){
+    sum.style.display = 'none';
+    list.innerHTML = `<div class="empty">
+      <div class="eic">${ic('cart','i-xl')}</div>
+      <h3 style="font-size:16px;margin-bottom:8px">سلتك فاضية</h3>
+      <p class="muted" style="margin-bottom:24px">مجموعة ٢٠٢٦ متاحة، أو تصميم عباءة خاصة.</p>
+      <button class="btn btn-gold" onclick="go('shop')">تصفح المتجر</button></div>`;
+  } else {
+    sum.style.display = 'block';
+    list.innerHTML = S.cart.map((it, i) => `<div class="citem">
+      <div class="ci">${abaya(Object.assign({}, it.cfg, {h:86}))}</div>
+      <div style="flex:1">
+        <h4>${esc(it.nm)}${it.custom ? ' <span class="badge">· تفصيل</span>' : ''}</h4>
+        <div class="cm">المقاس: ${esc(it.size)} · ${FABRICS[it.cfg.fabric].nm}</div>
+        <div class="qty">
+          <button aria-label="زيادة" onclick="qty(${i},1)">${ic('plus')}</button>
+          <span>${n(it.qty)}</span>
+          <button aria-label="إنقاص" onclick="qty(${i},-1)">${ic('minus')}</button>
+        </div>
+      </div>
+      <div style="text-align:end;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end">
+        <div style="color:var(--gold-deep);font-weight:800;font-size:13.5px">${kwd(it.price * it.qty)}</div>
+        <button class="trash" aria-label="حذف ${esc(it.nm)}" onclick="rmItem(${i})">${ic('trash')}</button>
+      </div></div>`).join('');
+  }
+  const sub    = S.cart.reduce((a, b) => a + b.price * b.qty, 0);
+  const tailor = S.cart.filter(x => x.custom).reduce((a, b) => a + 5 * b.qty, 0);
+  /* totals render the numeral large and the currency small */
+  const big = v => `${n(v.toFixed(3).replace('.','٫'))}<span class="cur">د.ك</span>`;
+  $('sumSub').textContent    = kwd(sub);
+  $('sumTailor').textContent = kwd(tailor);
+  $('sumTotal').innerHTML    = big(sub + tailor);
+  $('coSub').textContent     = kwd(sub);
+  $('coTotal').innerHTML     = big(sub + tailor);
+}
+function qty(i, d){
+  const it = S.cart[i];
+  if (!it) return;
+  it.qty += d;
+  if (it.qty < 1) S.cart.splice(i, 1);
+  syncCartDot(); renderCart();
+}
+function rmItem(i){
+  S.cart.splice(i, 1);
+  syncCartDot(); renderCart();
+}
+function pickPay(id){
+  S.pay = id;
+  document.querySelectorAll('.pay').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === id)));
+}
+function placeOrder(){
+  if (!S.cart.length){ toast('السلة فاضية', 'i-info'); return; }
+  const btn = $('payBtn');
+  btn.disabled = true;
+  btn.style.opacity = '.6';
+  btn.textContent = 'جارٍ تنفيذ الدفع…';
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.style.opacity = '';
+    btn.textContent = 'إتمام الدفع';
+    $('donePay').textContent = PAY_METHODS.find(p => p.id === S.pay).nm;
+    S.cart = [];
+    syncCartDot();
+    go('done');
+  }, 1100);
+}
+
+/* ============================================================
+   MODAL / SORT / FILTERS / TOAST
+   ============================================================ */
+function modal(html){ $('modalBody').innerHTML = html; $('modal').classList.add('on'); }
+function closeModal(){ $('modal').classList.remove('on'); }
+function openSort(){
+  const opts = ['الأحدث','السعر: من الأقل','السعر: من الأعلى','الأعلى تقييماً','الأكثر مبيعاً'];
+  modal(`<h3 style="font-size:16px;margin-bottom:14px">ترتيب حسب</h3>` + opts.map((s, i) =>
+    `<button class="mrow" style="padding-inline:0" onclick="sortBy(${i},'${s}')">
+      <span>${s}</span><span class="ma">${ic('chev-l')}</span></button>`).join(''));
+}
+function sortBy(i, label){
+  if (i === 1) PRODUCTS.sort((a, b) => a.price - b.price);
+  else if (i === 2) PRODUCTS.sort((a, b) => b.price - a.price);
+  else PRODUCTS.sort((a, b) => a.id - b.id);
+  renderShop(); renderHome(); closeModal();
+  toast('رُتّبت: ' + label, 'i-sort');
+}
+function openFilters(){
+  modal(`<h3 style="font-size:16px;margin-bottom:18px">تصفية النتائج</h3>
+    <div style="font-size:12.5px;font-weight:700;margin-bottom:10px">القسم</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px">
+      ${CATS.map(c => `<button class="pill" aria-pressed="${c.nm === S.cat}"
+        onclick="shopCat('${c.nm}');closeModal()">${c.nm}</button>`).join('')}</div>
+    <div style="font-size:12.5px;font-weight:700;margin-bottom:10px">
+      <label for="fp">السعر حتى (د.ك)</label></div>
+    <input type="range" id="fp" min="20" max="140" value="140" style="margin-bottom:22px">
+    <div style="font-size:12.5px;font-weight:700;margin-bottom:10px">اللون</div>
+    <div style="display:flex;gap:10px;margin-bottom:24px">
+      ${SWATCH.map(s => `<button class="sw" style="background:${s.c}" aria-label="${s.nm}"
+        aria-pressed="false" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')"></button>`).join('')}</div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" style="flex:0 0 38%" onclick="closeModal()">مسح</button>
+      <button class="btn btn-gold" onclick="closeModal();toast('طُبّقت الفلاتر','i-sliders')">عرض النتائج</button></div>`);
+}
+let toastTimer;
+function toast(msg, icon){
+  const t = $('toast');
+  t.innerHTML = (icon ? `<svg class="i" aria-hidden="true"><use href="#${icon}"/></svg>` : '') + esc(msg);
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2000);
+}
+
+/* ============================================================
+   DEVICE FIT — scale frame to viewport, never crop
+   ============================================================ */
+/* Fit the frame to the viewport, constrained by BOTH height and width so it can
+   never overflow. At or below 640px the CSS switches to native mode — no frame,
+   app fills the screen — and the scale is pinned to 1. */
+const NATIVE_BP = 640;
+function fitDevice(){
+  const w = window.innerWidth, h = window.innerHeight;
+  const root = document.documentElement;
+
+  /* native also covers short landscape phones — a framed 838px device
+     could never fit that viewport height */
+  const shortLandscape = h <= 560 && w <= 950 && w > h;
+  if (w <= NATIVE_BP || shortLandscape){
+    root.style.setProperty('--dev-scale', '1'); return;
+  }
+
+  const focus = document.body.classList.contains('focus');
+  const navH  = w <= 820 ? 60 : 66;
+  /* stage padding + credit row, plus the navbar when it is showing */
+  const chromeH = focus ? 52 + 74 : navH + 84;
+
+  const byH = (h - chromeH) / 838;
+  const byW = (w - 64) / 392;
+  /* grow past 1:1 only where there is genuine room */
+  const max = focus ? 1.3 : (h >= 1100 ? 1.12 : 1);
+  const scale = Math.min(max, Math.max(.46, Math.min(byH, byW)));
+  root.style.setProperty('--dev-scale', scale.toFixed(4));
+}
+
+function toggleFocus(){
+  const on = !document.body.classList.contains('focus');
+  document.body.classList.toggle('focus', on);
+  $('focusBtn').setAttribute('aria-pressed', String(on));
+  fitDevice();
+}
+
+/* ============================================================
+   KEYBOARD
+   ============================================================ */
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if (e.key === 'Escape'){
+    if ($('modal').classList.contains('on')) closeModal();
+    else if (document.body.classList.contains('focus')) toggleFocus();
+    else if (S.screen !== 'home' && S.screen !== 'splash') back();
+  }
+  /* F toggles focus mode */
+  if (!typing && (e.key === 'f' || e.key === 'F')) toggleFocus();
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+renderHero();
+initHero();
+renderHome();
+renderShop();
+renderSizing();
+renderARLooks();
+renderCart();
+syncCartDot();
+fitDevice();
+window.addEventListener('resize', fitDevice, {passive:true});
+$('tabbar').style.display = 'none';
+setTimeout(() => { go('home', true); S.hist = []; }, 1900);
+</script>
+</body>
+</html>
